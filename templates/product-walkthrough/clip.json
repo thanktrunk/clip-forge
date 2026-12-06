@@ -1,0 +1,49 @@
+{
+  "name": "product-walkthrough",
+  "description": "Landscape walkthrough (~35s) for a website or YouTube: title, overview, four numbered step screens, CTA. Add screenshots or use \"capture\".",
+  "purpose": "explainer",
+  "bpm": 92,
+  "fps": 30,
+  "formats": ["landscape"],
+  "languages": ["en"],
+  "theme": { "bg": "#EEF3F1", "paper": "#FFFFFF", "ink": "#14211D", "muted": "#5C6B66", "accent": "#0F9D76", "blobs": ["#BFE6D8", "#FFE7B8"],
+    "fonts": { "display": "Space Grotesk", "body": "Inter", "mono": "JetBrains Mono" }, "fontSpecs": { "display": "wght@400;700" } },
+  "music": { "style": "minimal-tech", "key": "G" },
+  "scenes": [
+    { "id": "title", "type": "title", "beats": 6, "title": "How yourapp works", "subtitle": "From sign-up to done in four steps." },
+    { "id": "overview", "type": "bullets", "beats": 8, "kicker": "The plan", "title": "Four steps, two minutes", "numbered": true,
+      "items": ["Create your space", "Add what matters", "Invite your people", "See it all come together"] },
+    { "id": "step1", "type": "device", "beats": 8, "image": "assets/{lang}/step-1.png", "scroll": "auto", "kicker": "Step 1", "caption": "Create your<br>space." },
+    { "id": "step2", "type": "device", "beats": 8, "image": "assets/{lang}/step-2.png", "kicker": "Step 2", "caption": "Add what<br>matters.",
+      "pill": { "text": "Saved ✓", "at": 3, "x": 0.6, "y": 0.62 } },
+    { "id": "step3", "type": "device", "beats": 8, "image": "assets/{lang}/step-3.png", "kicker": "Step 3", "caption": "Invite your<br>people." },
+    { "id": "step4", "type": "device", "beats": 8, "image": "assets/{lang}/step-4.png", "scroll": "auto", "kicker": "Step 4", "caption": "See it all<br><em>come together.</em>",
+      "pill": { "text": "All set.", "style": "accent", "ding": true, "at": 4, "x": 0.45, "y": 0.72 } },
+    { "id": "end", "type": "end", "beats": 7, "title": "yourapp", "tagline": "Up and running <em>today.</em>", "cta": "Start free →", "small": "yourapp.com" }
+  ],
+  "voiceover": {
+    "en": {
+      "engine": "phonon", "voice": "Easton", "seed": 7,
+      "lines": [
+        { "scene": "title", "offset": 1, "text": "Here's how yourapp works." },
+        { "scene": "overview", "offset": 0.5, "text": "Four steps. About two minutes." },
+        { "scene": "step1", "offset": 0.5, "text": "First, create your space." },
+        { "scene": "step2", "offset": 0.5, "text": "Then add what matters to you." },
+        { "scene": "step3", "offset": 0.5, "text": "Invite the people you work with." },
+        { "scene": "step4", "offset": 0.5, "text": "And watch it all come together." },
+        { "scene": "end", "offset": 0, "text": "Yourapp. Start free today." }
+      ]
+    }
+  },
+  "capture": {
+    "baseUrl": "http://localhost:3000",
+    "viewport": { "width": 393, "height": 852 },
+    "scale": 2,
+    "shots": [
+      { "name": "step-1", "path": "/" },
+      { "name": "step-2", "path": "/" },
+      { "name": "step-3", "path": "/" },
+      { "name": "step-4", "path": "/" }
+    ]
+  }
+}

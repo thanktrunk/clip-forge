@@ -1,0 +1,30 @@
+{
+  "name": "event-countdown",
+  "description": "Vertical story (~15s) for an event or launch: teaser hook, days-to-go countdown, agenda, save-the-date card. No screenshots needed.",
+  "purpose": "announcement",
+  "bpm": 120,
+  "fps": 30,
+  "formats": ["vertical"],
+  "languages": ["en"],
+  "theme": { "bg": "#120E24", "paper": "#221B3D", "ink": "#F7F4FF", "muted": "#ABA3C7", "accent": "#FF4F9A", "blobs": ["#6A3DF0", "#00B3C7"],
+    "fonts": { "display": "Space Grotesk", "body": "Inter", "mono": "JetBrains Mono" }, "fontSpecs": { "display": "wght@400;700" } },
+  "music": { "style": "upbeat-pop", "key": "E" },
+  "scenes": [
+    { "id": "hook", "type": "hook", "beats": 6, "text": "Something big<br><em>is coming.</em>",
+      "floaters": [ { "letter": "★", "label": "Live", "value": "on stage" }, { "letter": "♪", "label": "Plus", "value": "a surprise" } ] },
+    { "id": "countdown", "type": "stat", "beats": 6, "from": 30, "to": 7, "suffix": " days", "label": "until launch night" },
+    { "id": "agenda", "type": "bullets", "beats": 8, "kicker": "What to expect", "title": "One night only",
+      "items": ["Keynote and live demo", "First look at what's next", "Drinks and music after"] },
+    { "id": "end", "type": "end", "beats": 8, "title": "June 12", "tagline": "Save <em>the date.</em>", "cta": "RSVP now →", "small": "yourevent.com" }
+  ],
+  "voiceover": {
+    "en": {
+      "engine": "phonon", "voice": "Zoey", "seed": 7,
+      "lines": [
+        { "scene": "hook", "offset": 0, "text": "Something big is coming." },
+        { "scene": "countdown", "offset": 0.5, "text": "Just seven days to go." },
+        { "scene": "end", "offset": 0, "text": "June twelfth. Save the date." }
+      ]
+    }
+  }
+}

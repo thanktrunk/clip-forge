@@ -1,0 +1,39 @@
+{
+  "name": "release-notes",
+  "description": "Landscape changelog (~24s): version title, what's new, what's fixed, one screen, update CTA. Add one screenshot or use \"capture\".",
+  "purpose": "announcement",
+  "bpm": 90,
+  "fps": 30,
+  "formats": ["landscape"],
+  "languages": ["en"],
+  "theme": { "bg": "#F5F5F2", "paper": "#FFFFFF", "ink": "#1A1C20", "muted": "#666B73", "accent": "#7C4DFF", "blobs": ["#DCD0FF", "#CDEFE3"],
+    "fonts": { "display": "Space Grotesk", "body": "Inter", "mono": "JetBrains Mono" }, "fontSpecs": { "display": "wght@400;700" } },
+  "music": { "style": "minimal-tech", "key": "A" },
+  "scenes": [
+    { "id": "title", "type": "title", "beats": 6, "title": "v2.4", "subtitle": "What changed this release." },
+    { "id": "new", "type": "bullets", "beats": 8, "kicker": "New", "title": "Three things you asked for",
+      "items": ["Shared folders", "Keyboard shortcuts", "CSV export"] },
+    { "id": "fixed", "type": "bullets", "beats": 8, "kicker": "Fixed", "title": "Squashed",
+      "items": ["Sync stalling on slow networks", "Dark mode contrast in settings", "Search missing recent items"] },
+    { "id": "screen", "type": "device", "beats": 8, "image": "assets/{lang}/whats-new.png", "kicker": "Highlight", "caption": "Shared folders,<br><em>finally.</em>",
+      "pill": { "text": "New", "style": "accent", "ding": true, "at": 2, "x": 0.58, "y": 0.6 } },
+    { "id": "end", "type": "end", "beats": 6, "title": "v2.4", "tagline": "Out <em>now.</em>", "cta": "Update →", "small": "yourapp.com/changelog" }
+  ],
+  "voiceover": {
+    "en": {
+      "engine": "phonon", "voice": "Micah", "seed": 7,
+      "lines": [
+        { "scene": "title", "offset": 1, "text": "Version two point four." },
+        { "scene": "new", "offset": 0.5, "text": "New: shared folders, shortcuts, and CSV export." },
+        { "scene": "fixed", "offset": 0.5, "text": "Plus a round of fixes." },
+        { "scene": "end", "offset": 0, "text": "Update now." }
+      ]
+    }
+  },
+  "capture": {
+    "baseUrl": "http://localhost:3000",
+    "viewport": { "width": 393, "height": 852 },
+    "scale": 2,
+    "shots": [ { "name": "whats-new", "path": "/" } ]
+  }
+}

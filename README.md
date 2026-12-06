@@ -1,6 +1,6 @@
 # clip-forge
 
-Make short video clips from a JSON file: app ads, feature explainers, announcements, social tips.
+Make short video clips from a JSON file: app ads, feature explainers, product walkthroughs, announcements, release notes, event teasers, social tips.
 Each clip is a list of **scenes** in `clip.json`. clip-forge animates them on a beat grid, renders every
 frame in headless Chrome, generates matching **music**, adds a **voice-over**, and encodes MP4s in
 vertical, square and landscape formats, in as many languages as you like.
@@ -33,6 +33,9 @@ Requirements: Node 20+, `ffmpeg`, [`uv`](https://docs.astral.sh/uv/) (runs the P
 | `feature-explainer` | landscape | minimal-tech | Website or YouTube explainers |
 | `announcement` | square | upbeat-pop | Release and news posts (no screenshots needed) |
 | `social-tip` | vertical | chill-lofi | Reels, TikTok and Shorts how-tos |
+| `product-walkthrough` | landscape | minimal-tech | Step-by-step product tours with four phone screens |
+| `event-countdown` | vertical | upbeat-pop | Event or launch teasers for Stories (no screenshots needed) |
+| `release-notes` | landscape | minimal-tech | Changelog videos: what's new, what's fixed, one screen |
 
 `projects/billchill-promo` is a complete real example (6 screens, EN + VI, all three formats).
 
