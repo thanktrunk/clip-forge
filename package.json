@@ -2,6 +2,7 @@
   "name": "clip-forge",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Data-driven short video clips: HTML scenes -> frames -> MP4, with generated music and voice-over.",
   "bin": { "forge": "./forge.mjs" },

@@ -183,3 +183,7 @@ Saved to `assets/{lang}/<name>.png`. Full-page shots let `device` scenes scroll.
 - **Fonts:** Google Fonts (mostly SIL Open Font License; check yours).
 - **Voice:** see the table above.
 - **Your screenshots and copy:** yours.
+
+## License
+
+[MIT](LICENSE) © 2026 Trung Nguyen
