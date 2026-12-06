@@ -11,7 +11,7 @@
     "blobs": ["#F2B38F", "#B9CDB2"],
     "fonts": { "display": "Newsreader", "body": "Be Vietnam Pro", "mono": "JetBrains Mono" }
   },
-  "music": { "style": "upbeat-pop", "key": "C" },
+  "music": { "style": "upbeat-pop", "key": "C", "seed": 6121 },
   "scenes": [
     { "id": "title", "type": "title", "beats": 6, "title": "billchill",
       "subtitle": { "en": "Split bills, keep the vibes.", "vi": "Chia tiền nhẹ tênh, giữ trọn cuộc vui." } },
