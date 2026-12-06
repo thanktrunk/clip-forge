@@ -30,6 +30,7 @@ options
   --lang en,vi          languages (default: clip.json "languages")
   --format vertical     vertical | square | landscape, comma-separated (default: clip.json "formats")
   --no-music            skip music      --no-vo   skip the voice-over
+  --seed 42             music seed for music/build (overrides clip.json; try a few to audition tunes)
   --keep-frames         keep rendered frames in .cache/`;
 
 // ── helpers ────────────────────────────────────────────────────────────────
@@ -175,7 +176,7 @@ const commands = {
     if (clip.music === false) return log('music disabled in clip.json');
     const { file } = await writeTimeline(dir);
     UV ?? die('uv not found: install from https://docs.astral.sh/uv/');
-    run(UV, ['run', '--quiet', '--script', join(ROOT, 'audio/music.py'), join(dir, 'clip.json'), file, outDir(dir)]);
+    run(UV, ['run', '--quiet', '--script', join(ROOT, 'audio/music.py'), join(dir, 'clip.json'), file, outDir(dir)], { env: { FORGE_MUSIC_SEED: opt('seed', '') } });
   },
 
   async vo(dir = projectDir(positional[1]), langs) {

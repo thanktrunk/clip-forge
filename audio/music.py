@@ -10,8 +10,10 @@ writes: music.wav (full mix), bed.wav (music only), sfx.wav (sound effects only)
 Everything is generated from code, so the result is free to publish.
 """
 import json
+import os
 import sys
 import wave
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -28,35 +30,138 @@ DUR = tl['duration']
 N = int(DUR * SR)
 TOTAL = tl['totalBeats']
 DROP, BREAK, FINAL = tl['drop'], tl['break'], tl['final']
-rng = np.random.default_rng(cfg.get('seed', 7))
+# The seed picks the composition (progression, arpeggio, bass line, melody); same seed = same song.
+# Without one, it comes from the clip name, so every project gets its own tune.
+SEED = int(os.environ.get('FORGE_MUSIC_SEED') or cfg.get('seed', zlib.crc32(clip.get('name', 'clip').encode()) % 10000))
+rng = np.random.default_rng(SEED)        # sound textures: noise, reverb, pans
+comp = np.random.default_rng([SEED, 1])  # composition
 
 KEYS = {'C': 0, 'C#': 1, 'Db': 1, 'D': 2, 'D#': 3, 'Eb': 3, 'E': 4, 'F': 5, 'F#': 6, 'Gb': 6,
         'G': -5, 'G#': -4, 'Ab': -4, 'A': -3, 'A#': -2, 'Bb': -2, 'B': -1}
-# Each chord: (voicing as MIDI notes, bass root). Written in C, transposed by key.
+DEGREE = {1: 0, 2: 2, 3: 4, 4: 5, 5: 7, 6: 9}
+ROMAN = {1: 'I', 2: 'ii', 3: 'iii', 4: 'IV', 5: 'V', 6: 'vi'}
+# Scale degrees of the major key, one chord per bar.
 PROGRESSIONS = {
-    'pop': [([60, 64, 67], 36), ([55, 59, 62], 43), ([57, 60, 64], 45), ([53, 57, 60], 41)],      # I V vi IV
-    'lofi': [([62, 65, 69, 72], 38), ([55, 59, 62, 65], 43), ([60, 64, 67, 71], 36), ([57, 60, 64, 67], 45)],  # ii7 V7 Imaj7 vi7
-    'calm': [([60, 64, 67], 36), ([57, 60, 64], 45), ([53, 57, 60], 41), ([55, 59, 62], 43)],     # I vi IV V
+    'pop': [1, 5, 6, 4], 'pop-minor': [6, 4, 1, 5], 'lift': [1, 4, 6, 5], 'anthem': [4, 1, 5, 6], 'bounce': [1, 4, 1, 5],
+    'lofi': [2, 5, 1, 6], 'lofi-turn': [1, 6, 2, 5], 'lofi-soul': [4, 3, 2, 1], 'lofi-drift': [1, 4, 3, 6],
+    'calm': [1, 6, 4, 5], 'float': [1, 5, 4, 4], 'glow': [4, 5, 3, 6], 'open': [6, 5, 4, 5], 'still': [1, 4, 6, 4],
 }
+ARPS = [  # eighth notes: (chord tone, octave) or None for a rest
+    [(0, 0), (1, 0), (2, 0), (1, 12), (2, 0), (1, 0), (0, 12), (2, 0)],
+    [(0, 0), (2, 0), (1, 12), (2, 0), (0, 12), (2, 0), (1, 12), (2, 0)],
+    [(0, 0), (1, 0), (2, 0), (0, 12), (2, 12), (0, 12), (2, 0), (1, 0)],
+    [(2, 0), (1, 0), (0, 0), (1, 0), (2, 0), (0, 12), (1, 12), (0, 12)],
+    [(0, 0), None, (2, 0), (1, 12), None, (2, 0), (0, 12), None],
+]
+BASSES = [  # (beat, beats, semitones above the root)
+    [(0, 1.25, 0), (1.5, .5, 0), (2, .9, 0), (3, .45, 0), (3.5, .45, 12)],
+    [(k * .5, .4, 12 * (k % 2)) for k in range(8)],
+    [(0, 1.8, 0), (2, .9, 0), (3, .9, 7)],
+    [(0, .9, 0), (1.5, .45, 0), (2.5, .45, 0), (3, .9, 7)],
+]
+RHYTHMS = [  # melody bars: (beat, beats)
+    [(0, 1), (1, .5), (1.5, .5), (2, 1), (3, 1)],
+    [(0, 1), (1, 1), (2, .5), (2.5, .5), (3, 1)],
+    [(0, 1), (1, .5), (1.5, .5), (2, 2)],
+    [(0, .5), (.5, .5), (1, 1), (2, 2)],
+    [(0, 1.5), (1.5, .5), (2, 1), (3, 1)],
+    [(.5, .5), (1, .5), (1.5, .5), (2, 1.5)],
+    [(0, .5), (.5, .5), (1, .5), (1.5, .5), (2, 1), (3, 1)],
+    [(0, 2), (2, 1), (3, 1)],
+]
+ENDINGS = [[(0, 1), (1, 1), (2, 2)], [(0, .5), (.5, .5), (1, 1), (2, 2)], [(0, 1.5), (1.5, .5), (2, 2)], [(0, 2), (2, 2)]]
 STYLES = {
-    'upbeat-pop': dict(prog='pop', kick=[0, 1, 2, 3], clap=[1, 3], hats=8, hat_level=(.12, .2), bass=True, lead=True,
+    'upbeat-pop': dict(progs=['pop', 'pop-minor', 'lift', 'anthem', 'bounce'], sevenths=False, arps=[0, 1, 2, 3], basses=[0, 1, 3],
+                       kick=[0, 1, 2, 3], clap=[1, 3], hats=8, hat_level=(.12, .2), bass=True, lead=True,
                        pad=1.0, pluck=1.0, swing=0.0, lowpass=None, vinyl=0.0, pump=.45),
-    'chill-lofi': dict(prog='lofi', kick=[0, 2.5], clap=[1, 3], hats=8, hat_level=(.07, .12), bass=True, lead=False,
+    'chill-lofi': dict(progs=['lofi', 'lofi-turn', 'lofi-soul', 'lofi-drift'], sevenths=True, arps=[0, 2, 3, 4], basses=[0, 2, 3],
+                       kick=[0, 2.5], clap=[1, 3], hats=8, hat_level=(.07, .12), bass=True, lead=False,
                        pad=1.15, pluck=.75, swing=.09, lowpass=4200, vinyl=.012, pump=.25),
-    'minimal-tech': dict(prog='calm', kick=[0, 2], clap=[], hats=16, hat_level=(.05, .09), bass=True, lead=False,
+    'minimal-tech': dict(progs=['calm', 'glow', 'open', 'still', 'lift'], sevenths=False, arps=[0, 1, 2, 4], basses=[0, 2, 3],
+                         kick=[0, 2], clap=[], hats=16, hat_level=(.05, .09), bass=True, lead=False,
                          pad=.7, pluck=1.15, swing=0.0, lowpass=None, vinyl=0.0, pump=.35),
-    'ambient': dict(prog='calm', kick=[], clap=[], hats=0, hat_level=(0, 0), bass=False, lead=True,
+    'ambient': dict(progs=['calm', 'float', 'glow', 'still'], sevenths=True, arps=[0, 3, 4], basses=[0],
+                    kick=[], clap=[], hats=0, hat_level=(0, 0), bass=False, lead=True,
                     pad=1.3, pluck=.6, swing=0.0, lowpass=6000, vinyl=0.0, pump=0.0),
 }
 style = {**STYLES[cfg.get('style', 'upbeat-pop')], **cfg.get('overrides', {})}
 shift = KEYS[cfg.get('key', 'C')]
-CHORDS = [([m + shift for m in v], r + shift) for v, r in PROGRESSIONS[cfg.get('progression', style['prog'])]]
-MELODY = [  # (beat in bar, MIDI note in C, beats): pentatonic phrase per chord, transposed by key
-    [(0, 76, 1), (1, 79, .5), (1.5, 81, .5), (2, 79, 1), (3, 76, 1)],
-    [(0, 74, 1), (1, 79, 1), (2, 74, .5), (2.5, 76, .5), (3, 74, 1)],
-    [(0, 72, 1), (1, 76, .5), (1.5, 79, .5), (2, 81, 1.5)],
-    [(0, 81, .5), (0.5, 79, .5), (1, 76, 1), (2, 72, 2)],
-]
+
+
+def chord_pcs(deg, sevenths):
+    r = DEGREE[deg]
+    pcs = [r, r + (4 if deg in (1, 4, 5) else 3), r + 7]
+    if sevenths:
+        pcs.append(r + (11 if deg in (1, 4) else 10))
+    return [p % 12 for p in pcs]
+
+
+def voice(pcs, prev=None, lo=53):
+    """Pick the inversion closest to the previous chord, so the pads move smoothly."""
+    cands = []
+    for i in range(len(pcs)):
+        rot = pcs[i:] + pcs[:i]
+        v = [lo + (rot[0] - lo) % 12]
+        for p in rot[1:]:
+            v.append(v[-1] + (p - v[-1]) % 12)
+        cands.append(v)
+    if prev is None:
+        return min(cands, key=lambda v: abs(v[0] - 60))
+    return min(cands, key=lambda v: sum(min(abs(a - b) for b in prev) for a in v) + abs(np.mean(v) - 64) * .3)
+
+
+PROG_NAME = str(cfg.get('progression') or comp.choice(style['progs']))
+DEGREES = PROGRESSIONS[PROG_NAME]
+chords, prev = [], None
+for deg in DEGREES:
+    pcs = chord_pcs(deg, style['sevenths'])
+    prev = voice(pcs, prev)
+    chords.append((prev, 36 + DEGREE[deg], pcs))
+CHORDS = [([m + shift for m in v], r + shift) for v, r, _ in chords]
+TONIC = [m + shift for m in voice(chord_pcs(1, style['sevenths']), chords[-1][0])]
+ARP_I, BASS_I = int(comp.choice(style['arps'])), int(comp.choice(style['basses']))
+ARP, BASS = ARPS[ARP_I], BASSES[BASS_I]
+
+
+def nearest(pool, x):
+    return min(pool, key=lambda m: abs(m - x))
+
+
+def make_melody():
+    """Four bars over the four chords (in C): motif, answer, motif again, cadence."""
+    penta = [m for m in range(67, 89) if m % 12 in (0, 2, 4, 7, 9)]
+    a, b = comp.choice(len(RHYTHMS), 2, replace=False)
+    plan = [RHYTHMS[a], RHYTHMS[b], RHYTHMS[a], ENDINGS[comp.integers(len(ENDINGS))]]
+    note = nearest(penta, int(comp.integers(72, 82)))
+    bars = []
+    for bar, rhythm in enumerate(plan):
+        pcs = chords[bar][2]
+        tones = [m for m in range(67, 89) if m % 12 in pcs]
+        if bar == 2:  # repeat the opening contour, moved to fit this chord
+            first = bars[0][0][1]
+            off = nearest(tones, first) - first
+            phrase = [(t, nearest(tones if t in (0, 2) else penta, m + off), d) for t, m, d in bars[0]]
+            bars.append(phrase)
+            note = phrase[-1][1]
+            continue
+        phrase = []
+        for i, (t, d) in enumerate(rhythm):
+            if bar == 3 and i == len(rhythm) - 1:  # land on the chord's root or third
+                note = nearest([m for m in tones if m % 12 in pcs[:2]], note)
+            elif t in (0, 2) or d >= 1.5:  # strong beat: a chord tone, pulled back toward the middle
+                target = note + int(comp.choice([-4, -2, 2, 4, 5])) + round((76 - note) * .3)
+                note = nearest([m for m in tones if m != note] or tones, target)
+            else:  # passing note: a step or two along the pentatonic scale
+                step = int(comp.choice([-2, -1, -1, 1, 1, 2]))
+                step = -abs(step) if note > 82 else abs(step) if note < 71 else step
+                k = penta.index(nearest(penta, note)) + step
+                note = penta[int(np.clip(k, 0, len(penta) - 1))]
+            phrase.append((t, note, d))
+        bars.append(phrase)
+    return bars
+
+
+MELODY = make_melody()  # (beat in bar, MIDI note in C, beats), transposed by key when placed
 
 
 def bus():
@@ -197,18 +302,20 @@ for bar in range(int(np.ceil(FINAL / 4))):
     length = min(4, FINAL - beat0) * B
     for m in notes:
         place(pads, pad_note(hz(m), length + .4), beat0 * B, gain=style['pad'], pan=(m - 60) / 12)
-    arp = [notes[0], notes[1], notes[2], notes[1] + 12, notes[2], notes[1], notes[0] + 12, notes[2]]
-    for i, m in enumerate(arp):
+    for i, step in enumerate(ARP):
         b = beat0 + i * .5
         if b >= FINAL:
             break
+        if step is None:
+            continue
+        m = notes[step[0]] + step[1]
         lvl = (.45 if b < DROP else .6) * style['pluck']
         place(plucks, pluck(hz(m + 12), bright=.6 if b < DROP else 1), swing(b) * B, gain=lvl, pan=(-.35, .35)[i % 2])
 
     if DROP <= beat0 < BREAK:
         if style['bass']:
-            for off, dur in ((0, 1.25), (1.5, .5), (2, .9), (3, .45), (3.5, .45)):
-                place(bass, bass_note(hz(root + (12 if off == 3.5 else 0)), dur * B), swing(beat0 + off) * B)
+            for off, dur, up in BASS:
+                place(bass, bass_note(hz(root + up), dur * B), swing(beat0 + off) * B)
         for k in style['kick']:
             place(drums, kick(), (beat0 + k) * B, gain=.9)
             kick_times.append((beat0 + k) * B)
@@ -236,7 +343,7 @@ if DROP >= 4:
 if BREAK < FINAL:
     place(fx, riser((FINAL - BREAK) * B)[::-1], BREAK * B, gain=.35)
 
-top = CHORDS[0][0]
+top = TONIC  # always resolve home on the end card
 for m in [top[0] - 12, *top, top[0] + 12]:
     place(pads, pad_note(hz(m), max(1.0, (TOTAL - FINAL) * B)), FINAL * B, gain=1.2)
 place(drums, boom(), FINAL * B, gain=.6)
@@ -291,5 +398,6 @@ def write(name, x):
 write('music.wav', np.tanh((bed + sfx) * drive) / np.tanh(drive) / peak * .9)
 write('bed.wav', bed * drive / np.tanh(drive) / peak * .72)
 write('sfx.wav', sfx * drive / np.tanh(drive) / peak * .72)
-print(f"music: {cfg.get('style', 'upbeat-pop')} in {cfg.get('key', 'C')}, {DUR:.2f}s "
+print(f"music: {cfg.get('style', 'upbeat-pop')} in {cfg.get('key', 'C')}, seed {SEED}: {PROG_NAME} "
+      f"({' '.join(ROMAN[d] for d in DEGREES)}), arp {ARP_I}, bass {BASS_I}, {DUR:.2f}s "
       f"(drop {DROP}, break {BREAK}, final {FINAL} beats) -> {out_dir}")

@@ -110,6 +110,29 @@ The arrangement follows the timeline automatically: a filtered intro builds into
 scene, a breakdown before the end card, and a final chord on it. Whooshes, pops and dings land on scene
 changes, pills and the CTA. Advanced: `"overrides": { "kick": [0, 2], "lead": false, ... }` (see `STYLES` in `audio/music.py`).
 
+**Every clip gets its own tune.** The `seed` picks the chord progression, arpeggio and bass patterns, and writes the
+melody (a motif, an answer, the motif again, a cadence). Same seed = same song. Without `"seed"`, it is derived from
+the clip `name`, so each project sounds different automatically. To audition tunes, try a few seeds and keep the one
+you like in `clip.json`:
+
+```bash
+node forge.mjs music my-ad --seed 12     # prints: seed 12: lift (I IV vi V), arp 1, bass 2 ...
+```
+
+```jsonc
+"music": { "style": "upbeat-pop", "key": "F", "seed": 12 }        // pin the tune
+"music": { "style": "upbeat-pop", "progression": "anthem" }       // or pin just the chords
+```
+
+| Style | Progressions the seed picks from |
+|---|---|
+| `upbeat-pop` | `pop` I V vi IV · `pop-minor` vi IV I V · `lift` I IV vi V · `anthem` IV I V vi · `bounce` I IV I V |
+| `chill-lofi` (7th chords) | `lofi` ii V I vi · `lofi-turn` I vi ii V · `lofi-soul` IV iii ii I · `lofi-drift` I IV iii vi |
+| `minimal-tech` | `calm` I vi IV V · `glow` IV V iii vi · `open` vi V IV V · `still` I IV vi IV · `lift` |
+| `ambient` (7th chords) | `calm` · `float` I V IV IV · `glow` · `still` |
+
+Any progression works with any style. The end card always resolves on the home chord.
+
 ### Voice-over
 
 ```jsonc
