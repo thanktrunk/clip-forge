@@ -122,11 +122,13 @@ graph = ';'.join(chains + [
     '[0][key]sidechaincompress=threshold=0.03:ratio=6:attack=40:release=350:makeup=1[bed]',
     f'[bed][1][vo]amix=inputs=3:normalize=0,apad=whole_dur={tl["duration"]:.3f},loudnorm=I=-14:TP=-1.5:LRA=9[a]',
 ])
+# forge.mjs says whether music is on. Never infer it from bed.wav: out/ keeps files from earlier builds,
+# so a stale bed.wav would put music back into a --no-music build.
 bed, sfx = out_dir / 'bed.wav', out_dir / 'sfx.wav'
-if not bed.exists():  # music disabled: mix the voice over silence
-    for p in (bed, sfx):
-        run('ffmpeg', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', f'anullsrc=r=44100:cl=stereo', '-t', f'{tl["duration"]:.3f}', p)
-run('ffmpeg', '-loglevel', 'error', '-y', '-i', bed, '-i', sfx, *inputs, '-filter_complex', graph,
+music_on = os.environ.get('FORGE_MUSIC', '1') != '0' and bed.exists() and sfx.exists()
+silence = ['-f', 'lavfi', '-t', f'{tl["duration"]:.3f}', '-i', 'anullsrc=r=44100:cl=stereo']
+beds = ['-i', bed, '-i', sfx] if music_on else silence + silence  # music off: mix the voice over silence
+run('ffmpeg', '-loglevel', 'error', '-y', *beds, *inputs, '-filter_complex', graph,
     '-map', '[a]', '-ar', '44100', '-t', f'{tl["duration"]:.3f}', out_dir / f'mix-{lang}.wav')
 
 

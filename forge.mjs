@@ -184,7 +184,7 @@ const commands = {
     if (!existsSync(file)) await writeTimeline(dir);
     for (const lang of langs ?? list(opt('lang'), clip.languages ?? ['en'])) {
       if (!clip.voiceover?.[lang]) { log(`  [${lang}] no voiceover configured, skipping`); continue; }
-      run(UV, ['run', '--quiet', '--script', join(ROOT, 'audio/vo.py'), dir, file, lang, outDir(dir)], { env: { FORGE_UVX: UVX } });
+      run(UV, ['run', '--quiet', '--script', join(ROOT, 'audio/vo.py'), dir, file, lang, outDir(dir)], { env: { FORGE_UVX: UVX, FORGE_MUSIC: clip.music !== false && !flag('no-music') ? '1' : '0' } });
     }
   },
 
