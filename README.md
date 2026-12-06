@@ -67,6 +67,7 @@ Options: `--lang en,vi`, `--format vertical,square,landscape`, `--no-music`, `--
 {
   "name": "my-ad",
   "bpm": 110,                       // every timing is in beats of this tempo
+  "duration": 15,                   // optional: exact length in seconds; picks the bpm for you (overrides "bpm")
   "fps": 30,
   "formats": ["vertical"],          // vertical 1080x1920 · square 1080x1080 · landscape 1920x1080
   "languages": ["en", "vi"],
@@ -95,7 +96,7 @@ Every scene has `type`, `beats` and an optional `id` (voice-over lines refer to 
 | `title` | `title`, `subtitle` | Big wordmark |
 | `hook` | `text`, `floaters: [{letter, color, label, value, x?, y?}]` | Question plus floating cards that land on the beat |
 | `device` | `image`, `kicker`, `caption`, `scroll` (0–1 or `"auto"`), `pill`/`pills` | Consecutive device scenes share one phone that slides in and out once |
-| `image` | `image`, `kicker`, `caption` | Full-bleed photo with a slow zoom |
+| `image` | `image`, `kicker`, `caption`, `focus` | Full-bleed photo with a slow zoom. `focus: [x, y]` (0–1) picks the part kept in frame when a format crops it |
 | `bullets` | `kicker`, `title`, `items[]`, `numbered`, `stagger` (beats) | Items pop in one by one |
 | `stat` | `from`, `to`, `prefix`, `suffix`, `decimals`, `label` | Counting number |
 | `quote` | `text`, `author` | Testimonial |

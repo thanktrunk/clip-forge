@@ -35,6 +35,7 @@ durations, loudness) and tell the user to listen before publishing.
   (own recordings) are publishable. A `vieneu` voice cloned with `ref_audio` is publishable only with the right to use
   that person's voice. `vo.py` prints warnings; relay them.
 - Everything is timed in **beats** (`bpm`). Change scene `beats`, not seconds. Music, SFX and voice cues follow automatically.
+  For an exact length, set `"duration"` (seconds): `forge.mjs` derives `bpm` from the total beats (`readClip`).
 - Adding a scene type: add a builder in `engine/runtime.js` (`builders.<type>`), styles in `styles.css`,
   push any music cues into `cues`, document it in README.md, and check it in all three formats with `preview`.
 - Keep `render(t)` deterministic: no `Date.now()`, no CSS animations or transitions, no randomness without a seed.

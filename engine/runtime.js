@@ -171,6 +171,10 @@
       const img = el('img', 'bg', null, sc);
       img.src = asset(s.image);
       images.push(img);
+      if (s.focus) {  // [x, y] 0–1: the part of the photo kept in frame when cropping (and where the zoom heads)
+        const pos = `${s.focus[0] * 100}% ${s.focus[1] * 100}%`;
+        Object.assign(img.style, { objectPosition: pos, transformOrigin: pos });
+      }
       el('div', 'shade', null, sc);
       const box = el('div', 'caption-box', null, sc);
       if (s.kicker) el('div', 'kicker', tr(s.kicker), box);

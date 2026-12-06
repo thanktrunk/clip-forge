@@ -64,7 +64,23 @@ function projectDir(name) {
   if (!existsSync(join(dir, 'clip.json'))) die(`no clip.json in ${dir}`);
   return dir;
 }
-const readClip = dir => JSON.parse(readFileSync(join(dir, 'clip.json'), 'utf8'));
+const rawClip = dir => JSON.parse(readFileSync(join(dir, 'clip.json'), 'utf8'));
+// "duration": seconds overrides "bpm": the tempo is chosen so the scenes' beats fill exactly that time.
+// Music, SFX and voice cues all follow the bpm, so nothing else changes.
+const readClip = dir => {
+  const clip = rawClip(dir);
+  if (clip.duration) {
+    const beats = clip.scenes.reduce((sum, s) => sum + s.beats, 0);
+    clip.bpm = beats * 60 / clip.duration;
+  }
+  return clip;
+};
+const paceNote = clip => {
+  if (!clip.duration) return '';
+  const advice = clip.bpm > 135 ? ': fast, consider fewer beats or a longer duration'
+    : clip.bpm < 75 ? ': slow, consider more beats or a shorter duration' : '';
+  return ` (bpm ${clip.bpm.toFixed(1)} from duration ${clip.duration}s${advice})`;
+};
 const outDir = dir => { const o = join(dir, 'out'); mkdirSync(o, { recursive: true }); return o; };
 const list = (value, fallback) => (value ? value.split(',') : fallback).map(s => s.trim()).filter(Boolean);
 
@@ -111,7 +127,7 @@ const commands = {
     const dst = join(ROOT, 'projects', name);
     if (existsSync(dst)) die(`projects/${name} already exists`);
     cpSync(src, dst, { recursive: true });
-    const clip = readClip(dst);
+    const clip = rawClip(dst);
     clip.name = name;
     writeFileSync(join(dst, 'clip.json'), JSON.stringify(clip, null, 2) + '\n');
     log(`created projects/${name} from "${template}". Edit projects/${name}/clip.json, then: node forge.mjs preview ${name}`);
@@ -168,7 +184,7 @@ const commands = {
   async timeline() {
     const dir = projectDir(positional[1]);
     const { file, timeline } = await writeTimeline(dir);
-    log(`${file}\n${timeline.totalBeats} beats = ${timeline.duration.toFixed(2)}s at ${timeline.bpm} BPM (drop ${timeline.drop}, final ${timeline.final})`);
+    log(`${file}\n${timeline.totalBeats} beats = ${timeline.duration.toFixed(2)}s at ${+timeline.bpm.toFixed(2)} BPM (drop ${timeline.drop}, final ${timeline.final})${paceNote(readClip(dir))}`);
   },
 
   async music(dir = projectDir(positional[1])) {
@@ -233,7 +249,7 @@ const commands = {
     const formats = list(opt('format'), clip.formats ?? ['vertical']);
     const out = outDir(dir);
     const { timeline } = await writeTimeline(dir);
-    log(`${clip.name}: ${timeline.duration.toFixed(2)}s, ${langs.join('+')} x ${formats.join('+')}`);
+    log(`${clip.name}: ${timeline.duration.toFixed(2)}s, ${langs.join('+')} x ${formats.join('+')}${paceNote(clip)}`);
     const music = clip.music !== false && !flag('no-music');
     if (music) await commands.music(dir);
     const voLangs = flag('no-vo') ? [] : langs.filter(l => clip.voiceover?.[l]);
