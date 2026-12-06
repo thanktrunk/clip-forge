@@ -107,10 +107,25 @@ Pills: `{ "text": ..., "at": 2, "beats": 6, "style": "dark" | "accent", "x": 0.6
 
 ### Music
 
-Styles: `upbeat-pop`, `chill-lofi`, `minimal-tech`, `ambient`. Any key (`"key": "F#"`).
+| Style | Feel | Good for |
+|---|---|---|
+| `upbeat-pop` | Bright, four-on-the-floor, claps, bell lead | App promos, sales |
+| `chill-lofi` | Swung, warm, 7th chords, vinyl crackle | Tips, social how-tos |
+| `minimal-tech` | Clean plucks, 16th hats, no claps | Feature tours, dev tools |
+| `ambient` | No drums, pads and bells | Calm brand pieces |
+| `corporate` | Light kick, bright plucks, optimistic | SaaS demos, walkthroughs |
+| `cinematic` | Wide saw pads, big hits every other bar, minor | Launches, trailers, real estate |
+| `house` | Off-beat bass, open hats, heavy pump, minor 7ths | Event countdowns, sales |
+| `hiphop` | Swung boom-bap kick, clap on 3, mallets, dark | Lifestyle, fashion, food |
+| `tropical` | Off-beat percussion, marimba, sunny | Travel, summer promos |
+| `news` | Steady 16ths, driving bass, no lead, serious | News shorts, announcements |
+| `synthwave` | 80s saw pads, eighth-note bass, claps | Tech, gaming |
+| `acoustic-folk` | Plucked guitar (Karplus-Strong), soft shaker | Lifestyle, F&B, community |
+
+Any key (`"key": "F#"`).
 The arrangement follows the timeline automatically: a filtered intro builds into a **drop** on the first main
 scene, a breakdown before the end card, and a final chord on it. Whooshes, pops and dings land on scene
-changes, pills and the CTA. Advanced: `"overrides": { "kick": [0, 2], "lead": false, ... }` (see `STYLES` in `audio/music.py`).
+changes, pills and the CTA. Advanced: `"overrides": { "kick": [0, 2], "lead": false, "pad_tone": "saw", "pluck_tone": "guitar", ... }` (see `STYLES` in `audio/music.py`).
 
 **Every clip gets its own tune.** The `seed` picks the chord progression, arpeggio and bass patterns, and writes the
 melody (a motif, an answer, the motif again, a cadence). Same seed = same song. Without `"seed"`, it is derived from
@@ -132,6 +147,14 @@ node forge.mjs music my-ad --seed 12     # prints: seed 12: lift (I IV vi V), ar
 | `chill-lofi` (7th chords) | `lofi` ii V I vi · `lofi-turn` I vi ii V · `lofi-soul` IV iii ii I · `lofi-drift` I IV iii vi |
 | `minimal-tech` | `calm` I vi IV V · `glow` IV V iii vi · `open` vi V IV V · `still` I IV vi IV · `lift` |
 | `ambient` (7th chords) | `calm` · `float` I V IV IV · `glow` · `still` |
+| `corporate` | `pop` · `lift` · `sun` I V vi V · `stride` I I IV V · `calm` |
+| `cinematic` | `saga` vi IV V iii · `brood` vi iii IV IV · `pop-minor` · `open` |
+| `house` (7th chords) | `pulse` vi vi IV V · `night` vi IV V V · `pop-minor` · `open` |
+| `hiphop` (7th chords) | `smoke` vi V IV iii · `lofi` · `brood` · `lofi-soul` |
+| `tropical` | `island` IV V I I · `sun` · `pop` · `bounce` |
+| `news` | `pulse` · `brood` · `open` · `night` |
+| `synthwave` | `night` · `saga` · `pop-minor` · `pulse` |
+| `acoustic-folk` | `campfire` I V IV I · `stride` · `lift` · `pop` |
 
 Any progression works with any style. The end card always resolves on the home chord.
 

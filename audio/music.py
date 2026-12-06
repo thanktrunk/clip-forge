@@ -45,6 +45,9 @@ PROGRESSIONS = {
     'pop': [1, 5, 6, 4], 'pop-minor': [6, 4, 1, 5], 'lift': [1, 4, 6, 5], 'anthem': [4, 1, 5, 6], 'bounce': [1, 4, 1, 5],
     'lofi': [2, 5, 1, 6], 'lofi-turn': [1, 6, 2, 5], 'lofi-soul': [4, 3, 2, 1], 'lofi-drift': [1, 4, 3, 6],
     'calm': [1, 6, 4, 5], 'float': [1, 5, 4, 4], 'glow': [4, 5, 3, 6], 'open': [6, 5, 4, 5], 'still': [1, 4, 6, 4],
+    # Starting on vi gives a minor colour without leaving the key.
+    'saga': [6, 4, 5, 3], 'brood': [6, 3, 4, 4], 'night': [6, 4, 5, 5], 'pulse': [6, 6, 4, 5], 'smoke': [6, 5, 4, 3],
+    'sun': [1, 5, 6, 5], 'island': [4, 5, 1, 1], 'campfire': [1, 5, 4, 1], 'stride': [1, 1, 4, 5],
 }
 ARPS = [  # eighth notes: (chord tone, octave) or None for a rest
     [(0, 0), (1, 0), (2, 0), (1, 12), (2, 0), (1, 0), (0, 12), (2, 0)],
@@ -58,6 +61,10 @@ BASSES = [  # (beat, beats, semitones above the root)
     [(k * .5, .4, 12 * (k % 2)) for k in range(8)],
     [(0, 1.8, 0), (2, .9, 0), (3, .9, 7)],
     [(0, .9, 0), (1.5, .45, 0), (2.5, .45, 0), (3, .9, 7)],
+    [(k + .5, .4, 0) for k in range(4)],                    # 4: house off-beat
+    [(k * .5, .4, 0) for k in range(8)],                    # 5: driving straight eighths
+    [(0, 3.5, 0)],                                          # 6: one long note per bar
+    [(0, .7, 0), (.75, .25, 0), (1.5, .9, 0), (3, .45, 7), (3.5, .45, 0)],  # 7: hip-hop
 ]
 RHYTHMS = [  # melody bars: (beat, beats)
     [(0, 1), (1, .5), (1.5, .5), (2, 1), (3, 1)],
@@ -70,21 +77,47 @@ RHYTHMS = [  # melody bars: (beat, beats)
     [(0, 2), (2, 1), (3, 1)],
 ]
 ENDINGS = [[(0, 1), (1, 1), (2, 2)], [(0, .5), (.5, .5), (1, 1), (2, 2)], [(0, 1.5), (1.5, .5), (2, 2)], [(0, 2), (2, 2)]]
+# Defaults for every style; each style below overrides what it needs.
+STYLE_DEFAULTS = dict(sevenths=False, arps=[0], basses=[0], kick=[], clap=[], hats=0, hat_level=(0, 0), open_hat=False,
+                      bass=True, lead=False, pad=1.0, pad_tone='warm', pluck=1.0, pluck_tone='pluck', swing=0.0,
+                      lowpass=None, vinyl=0.0, pump=0.0, kick_level=.9, clap_level=1.0, hit=False)
 STYLES = {
-    'upbeat-pop': dict(progs=['pop', 'pop-minor', 'lift', 'anthem', 'bounce'], sevenths=False, arps=[0, 1, 2, 3], basses=[0, 1, 3],
-                       kick=[0, 1, 2, 3], clap=[1, 3], hats=8, hat_level=(.12, .2), bass=True, lead=True,
-                       pad=1.0, pluck=1.0, swing=0.0, lowpass=None, vinyl=0.0, pump=.45),
+    'upbeat-pop': dict(progs=['pop', 'pop-minor', 'lift', 'anthem', 'bounce'], arps=[0, 1, 2, 3], basses=[0, 1, 3],
+                       kick=[0, 1, 2, 3], clap=[1, 3], hats=8, hat_level=(.12, .2), lead=True, pump=.45),
     'chill-lofi': dict(progs=['lofi', 'lofi-turn', 'lofi-soul', 'lofi-drift'], sevenths=True, arps=[0, 2, 3, 4], basses=[0, 2, 3],
-                       kick=[0, 2.5], clap=[1, 3], hats=8, hat_level=(.07, .12), bass=True, lead=False,
+                       kick=[0, 2.5], clap=[1, 3], hats=8, hat_level=(.07, .12),
                        pad=1.15, pluck=.75, swing=.09, lowpass=4200, vinyl=.012, pump=.25),
-    'minimal-tech': dict(progs=['calm', 'glow', 'open', 'still', 'lift'], sevenths=False, arps=[0, 1, 2, 4], basses=[0, 2, 3],
-                         kick=[0, 2], clap=[], hats=16, hat_level=(.05, .09), bass=True, lead=False,
-                         pad=.7, pluck=1.15, swing=0.0, lowpass=None, vinyl=0.0, pump=.35),
-    'ambient': dict(progs=['calm', 'float', 'glow', 'still'], sevenths=True, arps=[0, 3, 4], basses=[0],
-                    kick=[], clap=[], hats=0, hat_level=(0, 0), bass=False, lead=True,
-                    pad=1.3, pluck=.6, swing=0.0, lowpass=6000, vinyl=0.0, pump=0.0),
+    'minimal-tech': dict(progs=['calm', 'glow', 'open', 'still', 'lift'], arps=[0, 1, 2, 4], basses=[0, 2, 3],
+                         kick=[0, 2], hats=16, hat_level=(.05, .09), pad=.7, pluck=1.15, pump=.35),
+    'ambient': dict(progs=['calm', 'float', 'glow', 'still'], sevenths=True, arps=[0, 3, 4], bass=False, lead=True,
+                    pad=1.3, pluck=.6, lowpass=6000),
+    'corporate': dict(progs=['pop', 'lift', 'sun', 'stride', 'calm'], arps=[0, 1, 2], basses=[0, 2, 3],
+                      kick=[0, 1, 2, 3], hats=8, hat_level=(.05, .1), lead=True,
+                      pad=.85, pluck=1.25, kick_level=.55, pump=.2),
+    'cinematic': dict(progs=['saga', 'brood', 'pop-minor', 'open'], arps=[3, 4], basses=[6],
+                      kick=[0, 2.5], lead=True, pad=1.45, pad_tone='saw', pluck=.6, kick_level=.75, hit=True, pump=.15),
+    'house': dict(progs=['pulse', 'night', 'pop-minor', 'open'], sevenths=True, arps=[1, 4], basses=[4],
+                  kick=[0, 1, 2, 3], clap=[1, 3], hats=16, hat_level=(.04, .08), open_hat=True,
+                  pad=.8, pluck=.9, pump=.6),
+    'hiphop': dict(progs=['smoke', 'lofi', 'brood', 'lofi-soul'], sevenths=True, arps=[4], basses=[7],
+                   kick=[0, 1.75, 2.5], clap=[2], hats=8, hat_level=(.08, .13), pad=.9, pluck=.7, pluck_tone='mallet',
+                   swing=.1, lowpass=5000, vinyl=.006, kick_level=1.0, clap_level=1.1, pump=.3),
+    'tropical': dict(progs=['island', 'sun', 'pop', 'bounce'], arps=[1, 2], basses=[3],
+                     kick=[0, 1, 2, 3], clap=[.75, 1.5, 2.75, 3.5], hats=8, hat_level=(.04, .09), lead=True,
+                     pad=.7, pluck=1.3, pluck_tone='mallet', swing=.04, kick_level=.7, clap_level=.4, pump=.35),
+    'news': dict(progs=['pulse', 'brood', 'open', 'night'], arps=[1, 2], basses=[5],
+                 kick=[0, 2], hats=16, hat_level=(.04, .08), pad=.8, pad_tone='saw', pluck=1.0, kick_level=.7),
+    'synthwave': dict(progs=['night', 'saga', 'pop-minor', 'pulse'], arps=[0, 1, 2], basses=[5],
+                      kick=[0, 1, 2, 3], clap=[1, 3], hats=8, hat_level=(.06, .12), lead=True,
+                      pad=1.2, pad_tone='saw', pluck=.9, clap_level=1.2, pump=.4),
+    'acoustic-folk': dict(progs=['campfire', 'stride', 'lift', 'pop'], arps=[0, 2, 3], basses=[2],
+                          kick=[0, 2], hats=8, hat_level=(.025, .05), pad=.45, pluck=1.4, pluck_tone='guitar',
+                          swing=.05, lowpass=7000, kick_level=.5, pump=.1),
 }
-style = {**STYLES[cfg.get('style', 'upbeat-pop')], **cfg.get('overrides', {})}
+STYLE = cfg.get('style', 'upbeat-pop')
+if STYLE not in STYLES:
+    sys.exit(f"unknown music style '{STYLE}'; choose one of: {', '.join(STYLES)}")
+style = {**STYLE_DEFAULTS, **STYLES[STYLE], **cfg.get('overrides', {})}
 shift = KEYS[cfg.get('key', 'C')]
 
 
@@ -216,9 +249,14 @@ def reverb(x, seconds=1.8, decay=3.2, wet=.25):
     return out
 
 
-def pad_note(f, sec):
+def pad_note(f, sec, tone='warm'):
     t = tt(sec)
     sig = np.zeros_like(t)
+    if tone == 'saw':  # brighter, buzzier: more harmonics, wider detune (synthwave, cinematic)
+        for det in (-0.18, -0.06, 0.07, 0.17):
+            for k in range(1, 16):
+                sig += np.sin(2 * np.pi * f * 2 ** (det / 12) * k * t + k * det * 3) / k * (0.93 ** k)
+        return fft_filter(sig, hi=3200) * adsr(len(t), a=.25, d=.6, s=.85, r=.5) * .085
     for det in (-0.12, 0, 0.11):
         for k in range(1, 9):
             sig += np.sin(2 * np.pi * f * 2 ** (det / 12) * k * t + k * det) / k * (0.8 ** k)
@@ -229,6 +267,24 @@ def pluck(f, sec=.9, bright=1.0):
     t = tt(sec)
     sig = sum(np.sin(2 * np.pi * f * k * t) / k ** 1.3 * np.exp(-t * (3 + k * 2.2 / bright)) for k in range(1, 12))
     return sig * np.minimum(1, t / .003) * .35
+
+
+def mallet(f, sec=.7):
+    """Marimba-like: a sine with the wooden 4x overtone, short decay."""
+    t = tt(sec)
+    sig = np.sin(2 * np.pi * f * t) * np.exp(-t * 6) + .35 * np.sin(2 * np.pi * f * 3.93 * t) * np.exp(-t * 22)
+    return sig * np.minimum(1, t / .002) * .4
+
+
+def guitar(f, sec=1.2):
+    """Plucked string (Karplus-Strong), computed a period at a time."""
+    n, p = int(sec * SR), max(2, int(round(SR / f)))
+    y = np.zeros(n + p + 1)
+    y[:p + 1] = fft_filter(rng.uniform(-1, 1, p + 1), hi=min(6000, f * 9))
+    for i in range(p + 1, n + p + 1, p):
+        j = min(i + p, n + p + 1)
+        y[i:j] = .996 * .5 * (y[i - p:j - p] + y[i - p - 1:j - p - 1])
+    return y[p + 1:] * np.minimum(1, np.arange(n) / 30) * .5
 
 
 def bell(f, sec=1.6):
@@ -301,7 +357,7 @@ for bar in range(int(np.ceil(FINAL / 4))):
     notes, root = CHORDS[bar % len(CHORDS)]
     length = min(4, FINAL - beat0) * B
     for m in notes:
-        place(pads, pad_note(hz(m), length + .4), beat0 * B, gain=style['pad'], pan=(m - 60) / 12)
+        place(pads, pad_note(hz(m), length + .4, style['pad_tone']), beat0 * B, gain=style['pad'], pan=(m - 60) / 12)
     for i, step in enumerate(ARP):
         b = beat0 + i * .5
         if b >= FINAL:
@@ -310,22 +366,33 @@ for bar in range(int(np.ceil(FINAL / 4))):
             continue
         m = notes[step[0]] + step[1]
         lvl = (.45 if b < DROP else .6) * style['pluck']
-        place(plucks, pluck(hz(m + 12), bright=.6 if b < DROP else 1), swing(b) * B, gain=lvl, pan=(-.35, .35)[i % 2])
+        if style['pluck_tone'] == 'guitar':
+            sig = guitar(hz(m + 12))
+        elif style['pluck_tone'] == 'mallet':
+            sig = mallet(hz(m + 12))
+        else:
+            sig = pluck(hz(m + 12), bright=.6 if b < DROP else 1)
+        place(plucks, sig, swing(b) * B, gain=lvl, pan=(-.35, .35)[i % 2])
 
     if DROP <= beat0 < BREAK:
         if style['bass']:
             for off, dur, up in BASS:
                 place(bass, bass_note(hz(root + up), dur * B), swing(beat0 + off) * B)
         for k in style['kick']:
-            place(drums, kick(), (beat0 + k) * B, gain=.9)
+            place(drums, kick(), (beat0 + k) * B, gain=style['kick_level'])
             kick_times.append((beat0 + k) * B)
         for k in style['clap']:
-            place(drums, clap(), (beat0 + k) * B, pan=.05)
+            place(drums, clap(), swing(beat0 + k) * B, gain=style['clap_level'], pan=.05)
         if style['hats']:
             step = 4 / style['hats']
             for k in range(style['hats']):
                 b = beat0 + k * step
                 place(drums, hat(level=style['hat_level'][k % 2]), swing(b) * B, pan=.3)
+        if style['open_hat']:
+            for k in range(4):
+                place(drums, hat(sec=.22, level=.09), (beat0 + k + .5) * B, pan=-.25)
+        if style['hit'] and beat0 > DROP and bar % 2 == 0:  # cinematic: a deep hit every other bar
+            place(drums, boom(), beat0 * B, gain=.55)
         if style['lead'] and beat0 >= DROP + 8:
             for off, m, dur in MELODY[bar % 4]:
                 place(lead, bell(hz(m + shift), sec=dur * B + 1.0), (beat0 + off) * B, gain=.55, pan=-.1)
@@ -345,7 +412,7 @@ if BREAK < FINAL:
 
 top = TONIC  # always resolve home on the end card
 for m in [top[0] - 12, *top, top[0] + 12]:
-    place(pads, pad_note(hz(m), max(1.0, (TOTAL - FINAL) * B)), FINAL * B, gain=1.2)
+    place(pads, pad_note(hz(m), max(1.0, (TOTAL - FINAL) * B), style['pad_tone']), FINAL * B, gain=1.2)
 place(drums, boom(), FINAL * B, gain=.6)
 place(drums, crash(3), FINAL * B, gain=.8)
 for i, m in enumerate((72, 76, 79, 84)):
@@ -398,6 +465,6 @@ def write(name, x):
 write('music.wav', np.tanh((bed + sfx) * drive) / np.tanh(drive) / peak * .9)
 write('bed.wav', bed * drive / np.tanh(drive) / peak * .72)
 write('sfx.wav', sfx * drive / np.tanh(drive) / peak * .72)
-print(f"music: {cfg.get('style', 'upbeat-pop')} in {cfg.get('key', 'C')}, seed {SEED}: {PROG_NAME} "
+print(f"music: {STYLE} in {cfg.get('key', 'C')}, seed {SEED}: {PROG_NAME} "
       f"({' '.join(ROMAN[d] for d in DEGREES)}), arp {ARP_I}, bass {BASS_I}, {DUR:.2f}s "
       f"(drop {DROP}, break {BREAK}, final {FINAL} beats) -> {out_dir}")
