@@ -37,6 +37,9 @@ Requirements: Node 20+, `ffmpeg`, [`uv`](https://docs.astral.sh/uv/) (runs the P
 | `event-countdown` | vertical | upbeat-pop | Event or launch teasers for Stories (no screenshots needed) |
 | `release-notes` | landscape | minimal-tech | Changelog videos: what's new, what's fixed, one screen |
 
+Each template has an English sample render in [`samples/`](samples/) (`samples/<template>.mp4`), built straight from the
+template with placeholder screens. Rebuild one with `node forge.mjs new tmp --template <t> && node forge.mjs build tmp --lang en`.
+
 `projects/billchill-promo` is a complete real example (6 screens, EN + VI, all three formats).
 
 ## Commands
