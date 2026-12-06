@@ -23,7 +23,7 @@ commands
   music <project>                     generate music.wav / bed.wav / sfx.wav
   vo <project> [--lang en]            generate and mix the voice-over
   build <project>                     timeline + music + voice-over + render + encode
-  voices [--lang en]                  list Phonon voices
+  voices [--lang en|vi]               list voices (Phonon; --lang vi or --engine vieneu: VieNeu-TTS)
   doctor                              check that ffmpeg, uv and Chromium are available
 
 options
@@ -185,7 +185,7 @@ const commands = {
     if (!existsSync(file)) await writeTimeline(dir);
     for (const lang of langs ?? list(opt('lang'), clip.languages ?? ['en'])) {
       if (!clip.voiceover?.[lang]) { log(`  [${lang}] no voiceover configured, skipping`); continue; }
-      run(UV, ['run', '--quiet', '--script', join(ROOT, 'audio/vo.py'), dir, file, lang, outDir(dir)], { env: { FORGE_UVX: UVX, FORGE_MUSIC: clip.music !== false && !flag('no-music') ? '1' : '0' } });
+      run(UV, ['run', '--quiet', '--script', join(ROOT, 'audio/vo.py'), dir, file, lang, outDir(dir)], { env: { FORGE_UVX: UVX, FORGE_UV: UV, FORGE_MUSIC: clip.music !== false && !flag('no-music') ? '1' : '0' } });
     }
   },
 
@@ -270,6 +270,9 @@ const commands = {
   },
 
   voices() {
+    if (opt('engine') === 'vieneu' || opt('lang') === 'vi') {
+      return run(UV ?? die('uv not found'), ['run', '--quiet', '--script', join(ROOT, 'audio/vieneu_tts.py'), '--list']);
+    }
     run(UVX ?? die('uvx not found'), ['ptts', '--list-voices', '-l', opt('lang', 'en')]);
   },
 

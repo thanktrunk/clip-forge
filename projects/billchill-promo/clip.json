@@ -70,7 +70,7 @@
       ]
     },
     "vi": {
-      "engine": "say", "voice": "Linh", "rate": 185,
+      "engine": "vieneu", "voice": "Ngọc Huyền", "seed": 7,
       "lines": [
         { "scene": "hook", "offset": 0, "text": "Đi chơi xong rồi... vậy, ai nợ ai đây?" },
         { "scene": "log", "offset": 0.5, "text": "Ghi mọi khoản chi vào Bill Chill, chỉ vài giây là xong." },

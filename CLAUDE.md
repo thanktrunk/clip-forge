@@ -10,7 +10,8 @@ Clip generation workspace. Read README.md for the full `clip.json` reference.
 | `engine/runtime.js` | Scene engine. `window.render(t)` is a pure function of time; exports `window.TIMELINE` |
 | `engine/styles.css` | Layout for all formats, sized with stage container units (`cqmin`, `cqh`, `cqw`) |
 | `audio/music.py` | Soundtrack synth (numpy, run with `uv run --script`). Reads `out/timeline.json` |
-| `audio/vo.py` | Voice-over: Phonon / say / files, fit check, ducking mix, SRT |
+| `audio/vo.py` | Voice-over: Phonon / VieNeu / say / files, fit check, ducking mix, SRT |
+| `audio/vieneu_tts.py` | Vietnamese TTS helper (VieNeu-TTS v3 Turbo), called by `vo.py` |
 | `templates/<name>/clip.json` | Starters copied by `new` |
 | `projects/<name>/` | One folder per clip: `clip.json`, `assets/`, `out/` (generated, git-ignored) |
 
@@ -29,7 +30,9 @@ durations, loudness) and tell the user to listen before publishing.
 
 - **Licensing of voices is a hard rule.** Never present a clip as publishable if its voice-over uses `say`
   (macOS licence 2F: personal, non-commercial only) or a Phonon `40m` model (CC BY-NC 4.0).
-  Only `phonon-31m-en` (Apache-2.0) and `files` (own recordings) are publishable. `vo.py` prints warnings; relay them.
+  Only `phonon-31m-en` (Apache-2.0), `vieneu` with a preset voice (VieNeu-TTS v3 Turbo, Apache-2.0) and `files`
+  (own recordings) are publishable. A `vieneu` voice cloned with `ref_audio` is publishable only with the right to use
+  that person's voice. `vo.py` prints warnings; relay them.
 - Everything is timed in **beats** (`bpm`). Change scene `beats`, not seconds. Music, SFX and voice cues follow automatically.
 - Adding a scene type: add a builder in `engine/runtime.js` (`builders.<type>`), styles in `styles.css`,
   push any music cues into `cues`, document it in README.md, and check it in all three formats with `preview`.

@@ -10,6 +10,8 @@ reads clip.json "voiceover"[lang]; writes out_dir/mix-<lang>.wav, out_dir/<name>
 Engines:
   phonon  local Phonon TTS via `uvx ptts`. phonon-31m-en is Apache-2.0 (publishable);
           the 40m models are CC BY-NC 4.0 (non-commercial only).
+  vieneu  Vietnamese via VieNeu-TTS v3 Turbo (audio/vieneu_tts.py). Apache-2.0 code, weights and preset voices
+          (publishable). Cloning a voice with "ref_audio" needs the right to use that person's voice.
   say     macOS voices. Personal, non-commercial use only (macOS licence, section 2F).
   files   your own recordings: <project>/<dir>/line_01.wav, line_02.wav, ... (or "file" per line).
 """
@@ -31,6 +33,7 @@ vo_dir = out_dir / f'vo-{lang}'
 vo_dir.mkdir(parents=True, exist_ok=True)
 
 UVX = os.environ.get('FORGE_UVX') or shutil.which('uvx') or str(Path.home() / '.local/bin/uvx')
+UV = os.environ.get('FORGE_UV') or shutil.which('uv') or str(Path.home() / '.local/bin/uv')
 PHONON_DEFAULT = {'en': 'hf://gradium/phonon-31m-en'}
 PUBLISHABLE_MODELS = {'hf://gradium/phonon-31m-en'}
 TRIM = ('silenceremove=start_periods=1:start_threshold=-45dB,areverse,'
@@ -51,7 +54,10 @@ def duration(path):
 
 engine = cfg.get('engine', 'phonon')
 model = cfg.get('model') or PHONON_DEFAULT.get(lang) or f'hf://gradium/phonon-40m-{lang}'
-publishable = (engine == 'files') or (engine == 'phonon' and model in PUBLISHABLE_MODELS)
+publishable = (engine in ('files', 'vieneu')) or (engine == 'phonon' and model in PUBLISHABLE_MODELS)
+cloned = engine == 'vieneu' and any(line.get('ref_audio', cfg.get('ref_audio')) for line in cfg['lines'])
+if cloned:
+    print(f'  ! [{lang}] cloned voice (ref_audio): publishable only if you have the right to use that person\'s voice.')
 if engine == 'say':
     print(f'  ! [{lang}] macOS voice "{cfg.get("voice")}": personal use only, NOT publishable.')
 elif engine == 'phonon' and not publishable:
@@ -67,6 +73,20 @@ def scene_of(ref):
 
 lines = cfg['lines']
 placed = []
+
+if engine == 'vieneu':  # one process for all lines: the model loads once
+    jobs = []
+    for i, line in enumerate(lines, 1):
+        ref = line.get('ref_audio', cfg.get('ref_audio'))
+        jobs.append({'text': line['text'], 'out': str(vo_dir / f'raw_{i:02}.wav'),
+                     'voice': line.get('voice', cfg.get('voice', 'Ngọc Huyền')),
+                     'ref_audio': str(project / ref) if ref else None,
+                     'seed': line.get('seed', cfg.get('seed', 7)),
+                     'temperature': line.get('temperature', cfg.get('temperature', 0.8))})
+    jobs_file = vo_dir / 'vieneu-jobs.json'
+    jobs_file.write_text(json.dumps(jobs, ensure_ascii=False), encoding='utf-8')
+    run(UV, 'run', '--quiet', '--script', Path(__file__).parent / 'vieneu_tts.py', jobs_file)
+    jobs_file.unlink()
 for i, line in enumerate(lines, 1):
     sc = scene_of(line['scene'])
     start_beat = sc['startBeat'] + sc.get('delayBeats', 0) + line.get('offset', .3)
@@ -84,6 +104,8 @@ for i, line in enumerate(lines, 1):
         raw = project / (line.get('file') or f"{cfg.get('dir', f'vo/{lang}')}/line_{i:02}.wav")
         if not raw.exists():
             sys.exit(f'missing recording: {raw}')
+    elif engine == 'vieneu':
+        raw = vo_dir / f'raw_{i:02}.wav'
     elif engine == 'say':
         raw = vo_dir / f'raw_{i:02}.aiff'
         run('say', '-v', line.get('voice', cfg['voice']), '-r', line.get('rate', cfg.get('rate', 185)), '-o', raw, line['text'])
@@ -139,5 +161,6 @@ def ts(s):
 srt = [f'{k}\n{ts(start)} --> {ts(start + d + .4)}\n{text}\n' for k, (_, start, d, text) in enumerate(placed, 1)]
 (out_dir / f"{clip['name']}-{lang}.srt").write_text('\n'.join(srt), encoding='utf-8')
 print(f'  [{lang}] voice-over mixed ({"publishable" if publishable else "NOT publishable"})')
-(out_dir / f'vo-{lang}.json').write_text(json.dumps({'engine': engine, 'model': model if engine == 'phonon' else None,
+(out_dir / f'vo-{lang}.json').write_text(json.dumps({'engine': engine,
+                                                     'model': model if engine == 'phonon' else 'VieNeu-TTS v3 Turbo' if engine == 'vieneu' else None,
                                                      'publishable': publishable}))

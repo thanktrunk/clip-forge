@@ -138,13 +138,20 @@ Any progression works with any style. The end card always resolves on the home c
 ```jsonc
 "voiceover": {
   "en": {
-    "engine": "phonon",            // phonon | say | files
+    "engine": "phonon",            // phonon | vieneu | say | files
     "voice": "Zoey",               // node forge.mjs voices
     "seed": 7,                     // same seed = same take
     "lines": [
       { "scene": "hook", "offset": 0, "text": "Trip's over... so, who owes who?" },
       { "scene": "log", "offset": 0.5, "text": "..." }   // offset in beats from the scene start (default 0.3)
     ]
+  },
+  "vi": {
+    "engine": "vieneu",            // VieNeu-TTS v3 Turbo, Vietnamese (handles English words mixed in)
+    "voice": "Ngọc Huyền",         // node forge.mjs voices --lang vi (25 voices: Northern, Central, Southern)
+    "seed": 7,                     // same seed = same take; "temperature": 0.8 (lower = steadier)
+    // "ref_audio": "vo/me.wav",   // clone a voice from a 3–8 s clip instead of a preset voice
+    "lines": [ { "scene": "hook", "offset": 0, "text": "Đi chơi xong rồi... vậy, ai nợ ai đây?" } ]
   }
 }
 ```
@@ -157,11 +164,14 @@ The music ducks under the voice; sound effects stay on top. Subtitles go to `out
 |---|---|---|
 | `phonon` with `phonon-31m-en` (default for English) | Natural | ✅ Apache-2.0 model and voices |
 | `phonon` with a `phonon-40m-*` model (FR, DE, ES, PT) | Natural | ❌ CC BY-NC 4.0, non-commercial only |
+| `vieneu` with a preset voice (Vietnamese) | Natural | ✅ Apache-2.0 code, model and preset voices ([VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS)) |
+| `vieneu` with `ref_audio` (cloned voice) | Natural | ⚠️ Only with the right to use that person's voice |
 | `say` (macOS voices, e.g. Linh for Vietnamese) | Robotic | ❌ macOS licence: personal, non-commercial use only |
 | `files` (your own recordings: `vo/<lang>/line_01.wav`, ...) | Yours | ✅ |
 
 `build` prints `(voice-over NOT publishable)` next to any video that uses a non-publishable voice.
-There is no publishable synthetic voice for Vietnamese yet: record the lines and use `files`.
+`vieneu` runs locally through `uv` (CPU, ~10 s to load, faster than real time). The first run downloads the model
+(about 2 minutes).
 
 ### Capture
 
