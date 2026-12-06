@@ -14,6 +14,7 @@ Clip generation workspace. Read README.md for the full `clip.json` reference.
 | `audio/vieneu_tts.py` | Vietnamese TTS helper (VieNeu-TTS v3 Turbo), called by `vo.py` |
 | `templates/<name>/clip.json` | Starters copied by `new` |
 | `projects/<name>/` | One folder per clip: `clip.json`, `assets/`, `out/` (generated, git-ignored) |
+| `projects/private-<name>/` | Same, but git-ignored entirely: never committed or pushed |
 
 ## Making a clip
 

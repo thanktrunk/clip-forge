@@ -19,6 +19,7 @@ clip.json ──▶ engine (HTML scenes) ──▶ frames ──▶ ffmpeg ─�
 npm install                                         # Playwright (Chromium)
 node forge.mjs doctor                               # checks ffmpeg, uv, Chromium
 node forge.mjs new my-ad --template app-promo       # copy a template into projects/my-ad
+node forge.mjs new private-client-x                 # projects/private-* are git-ignored: never pushed
 node forge.mjs preview my-ad                        # one frame per scene -> projects/my-ad/out/preview-*.jpg
 node forge.mjs build my-ad                          # music + voice-over + MP4s
 ```
