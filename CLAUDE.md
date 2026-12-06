@@ -39,6 +39,8 @@ durations, loudness) and tell the user to listen before publishing.
 - Adding a scene type: add a builder in `engine/runtime.js` (`builders.<type>`), styles in `styles.css`,
   push any music cues into `cues`, document it in README.md, and check it in all three formats with `preview`.
 - Keep `render(t)` deterministic: no `Date.now()`, no CSS animations or transitions, no randomness without a seed.
+  Video scenes swap pre-extracted frames; anything that loads async in `render(t)` must push its promise to `pending`
+  so `window.settle()` waits for it before the screenshot.
 - Text in `clip.json` is inserted as HTML (`<br>`, `<em>`); it is authored content, not user input.
 - Use Orca's built-in browser for looking at pages interactively. `capture` uses headless Playwright on purpose
   (reproducible, high-DPI, logged-in via `storageState`).

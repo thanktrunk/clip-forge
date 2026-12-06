@@ -74,6 +74,8 @@
   const updaters = [];
   const cues = { whoosh: [], pop: [], ding: [] };
   const images = [];
+  let pending = [];  // frame decodes started by render(t); window.settle() waits for them before a screenshot
+  window.settle = async () => { const p = pending; pending = []; await Promise.all(p); };
 
   const sceneOpacity = (t, s, fade = .45) => {
     const a = s.a + s.delay;
@@ -182,6 +184,34 @@
       return t => {
         show(sc, sceneOpacity(t, s, .5));
         img.style.transform = `scale(${1.02 + .08 * prog(t, s.a, s.b)})`;
+        show(box, easeOut(prog(t, s.a + .3, s.a + .9)), `translateY(${rise(t, s, 4)}cqmin)`);
+      };
+    },
+
+    // Like image, but the background is a video clip. forge.mjs extracts its frames beforehand (VIDEO_FRAMES),
+    // so each frame is just an <img> swap: still a pure function of t.
+    video(s) {
+      const sc = el('div', 'scene image', null, stage);
+      const img = el('img', 'bg', null, sc);
+      const vf = (window.VIDEO_FRAMES ?? {})[s.id];
+      if (s.focus) {
+        const pos = `${s.focus[0] * 100}% ${s.focus[1] * 100}%`;
+        Object.assign(img.style, { objectPosition: pos, transformOrigin: pos });
+      }
+      el('div', 'shade', null, sc);
+      const box = el('div', 'caption-box', null, sc);
+      if (s.kicker) el('div', 'kicker', tr(s.kicker), box);
+      if (s.caption) el('div', 'headline', tr(s.caption), box);
+      if (vf) { img.src = vf.base + '0001.jpg'; images.push(img); } else { img.dataset.label = s.video; images.push(img); }
+      return t => {
+        const o = sceneOpacity(t, s, .5);
+        show(sc, o);
+        if (vf && o > 0) {
+          const k = clamp(Math.floor((t - s.a) * vf.fps), 0, vf.count - 1) + 1;
+          const src = vf.base + String(k).padStart(4, '0') + '.jpg';
+          if (img.dataset.k !== String(k)) { img.dataset.k = k; img.src = src; pending.push(img.decode().catch(() => {})); }
+        }
+        img.style.transform = `scale(${1.02 + .04 * prog(t, s.a, s.b)})`;
         show(box, easeOut(prog(t, s.a + .3, s.a + .9)), `translateY(${rise(t, s, 4)}cqmin)`);
       };
     },

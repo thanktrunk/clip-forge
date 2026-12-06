@@ -2,7 +2,7 @@
 // clip-forge CLI. Run `node forge.mjs help` for usage.
 import { chromium } from 'playwright';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -84,14 +84,50 @@ const paceNote = clip => {
 const outDir = dir => { const o = join(dir, 'out'); mkdirSync(o, { recursive: true }); return o; };
 const list = (value, fallback) => (value ? value.split(',') : fallback).map(s => s.trim()).filter(Boolean);
 
+// Video scenes: extract the frames each one shows (cropped to the format, at the clip fps) into .cache, once.
+// A clip shorter than its scene is slowed down to fit (down to 0.4x), then holds its last frame.
+function videoFrames(dir, clip, lang, format) {
+  const [W, H] = SIZES[format];
+  const fps = clip.fps ?? 30;
+  const B = 60 / clip.bpm;
+  const result = {};
+  clip.scenes.forEach((s, i) => {
+    if (s.type !== 'video') return;
+    const id = s.id ?? `s${i}`;
+    const src = join(dir, String(s.video).replaceAll('{lang}', lang));
+    if (!existsSync(src)) { log(`  ! video scene "${id}": missing ${src}`); return; }
+    const start = s.start ?? 0;
+    const need = s.beats * B;
+    const avail = Number(run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', src], { quiet: true }).stdout.toString()) - start;
+    const speed = s.speed ?? Math.max(.4, Math.min(1, avail / need));
+    const [fx, fy] = s.focus ?? [.5, .5];
+    const key = JSON.stringify({ src, mtime: statSync(src).mtimeMs, start, need, speed, fx, fy, W, H, fps });
+    const out = join(ROOT, '.cache', 'video', clip.name, `${format}-${id}`);
+    const keyFile = join(out, 'key.json');
+    if (!existsSync(keyFile) || readFileSync(keyFile, 'utf8') !== key) {
+      rmSync(out, { recursive: true, force: true });
+      mkdirSync(out, { recursive: true });
+      run('ffmpeg', ['-loglevel', 'error', '-y', '-ss', String(start), '-t', String(need * speed + .1), '-i', src, '-an',
+        '-vf', `setpts=PTS/${speed},fps=${fps},scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}:(iw-${W})*${fx}:(ih-${H})*${fy}`,
+        '-q:v', '3', join(out, '%04d.jpg')]);
+      writeFileSync(keyFile, key);
+      if (speed < 1) log(`  video scene "${id}": ${avail.toFixed(2)}s clip slowed to ${speed.toFixed(2)}x to fill ${need.toFixed(2)}s`);
+    }
+    const count = readdirSync(out).filter(f => f.endsWith('.jpg')).length;
+    result[id] = { base: pathToFileURL(out + '/').href, count, fps };
+  });
+  return result;
+}
+
 async function openClip(dir, lang, format) {
   const clip = readClip(dir);
   const [width, height] = SIZES[format] ?? die(`unknown format "${format}"`);
+  const VIDEO_FRAMES = videoFrames(dir, clip, lang, format);
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
   page.on('pageerror', e => console.error(`  page error: ${e.message}`));
   await page.addInitScript(injected => Object.assign(window, injected), {
-    CLIP: clip, LANG: lang, FORMAT: format, BASE: pathToFileURL(dir + '/').href,
+    CLIP: clip, LANG: lang, FORMAT: format, BASE: pathToFileURL(dir + '/').href, VIDEO_FRAMES,
   });
   await page.goto(pathToFileURL(join(ROOT, 'engine/template.html')).href);
   await page.evaluate(() => window.READY);
@@ -219,7 +255,7 @@ const commands = {
         const shots = [];
         for (const [k, s] of tl.scenes.entries()) {
           const t = (s.startBeat + s.delayBeats + Math.min(s.beats * .6, s.beats - .5)) * B;
-          await page.evaluate(x => window.render(x), t);
+          await page.evaluate(x => { window.render(x); return window.settle(); }, t);
           const f = join(tmp, `${String(k).padStart(2, '0')}.jpg`);
           await page.screenshot({ path: f, type: 'jpeg', quality: 85 });
           shots.push(f);
@@ -264,7 +300,7 @@ const commands = {
         const { browser, page } = await openClip(dir, lang, format);
         const total = Math.round(timeline.duration * fps);
         for (let i = 0; i < total; i++) {
-          await page.evaluate(t => window.render(t), i / fps);
+          await page.evaluate(t => { window.render(t); return window.settle(); }, i / fps);
           await page.screenshot({ path: join(frames, `${String(i).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 92 });
           if (i % fps === 0) process.stdout.write(`\r  rendering ${lang}/${format} ${Math.round((100 * i) / total)}%`);
         }
