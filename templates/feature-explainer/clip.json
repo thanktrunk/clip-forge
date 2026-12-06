@@ -1,0 +1,33 @@
+{
+  "name": "feature-explainer",
+  "description": "Landscape explainer (~28s) for a website or YouTube: title, key points, product shot, big number, quote, CTA.",
+  "purpose": "explainer",
+  "bpm": 96,
+  "fps": 30,
+  "formats": ["landscape"],
+  "languages": ["en"],
+  "theme": { "bg": "#F3F1EC", "paper": "#FFFFFF", "ink": "#16181D", "muted": "#626875", "accent": "#3D5AFE", "blobs": ["#C7D0FF", "#FFE2C2"],
+    "fonts": { "display": "Fraunces", "body": "Inter", "mono": "JetBrains Mono" } },
+  "music": { "style": "minimal-tech", "key": "D" },
+  "scenes": [
+    { "id": "title", "type": "title", "beats": 6, "title": "Introducing Feature X", "subtitle": "The faster way to do the thing." },
+    { "id": "why", "type": "bullets", "beats": 8, "kicker": "Why it matters", "title": "Three reasons you'll love it", "numbered": true,
+      "items": ["It does the boring part for you", "It works where you already work", "It's ready in under a minute"] },
+    { "id": "demo", "type": "device", "beats": 8, "image": "assets/{lang}/screen-1.png", "scroll": "auto", "kicker": "See it", "caption": "One tap.<br>That's it." },
+    { "id": "number", "type": "stat", "beats": 6, "from": 0, "to": 72, "suffix": "%", "label": "less time spent on the thing" },
+    { "id": "quote", "type": "quote", "beats": 6, "text": "We switched in a day and never looked back.", "author": "A happy customer" },
+    { "id": "end", "type": "end", "beats": 6, "title": "Feature X", "tagline": "Available <em>today.</em>", "cta": "Learn more →", "small": "yourproduct.com/feature-x" }
+  ],
+  "voiceover": {
+    "en": {
+      "engine": "phonon", "voice": "Easton", "seed": 7,
+      "lines": [
+        { "scene": "title", "offset": 1, "text": "Meet Feature X." },
+        { "scene": "why", "offset": 0.5, "text": "It does the boring part, right where you already work." },
+        { "scene": "demo", "offset": 0.5, "text": "One tap, and it's done." },
+        { "scene": "number", "offset": 0.5, "text": "Teams spend seventy-two percent less time on it." },
+        { "scene": "end", "offset": 0, "text": "Feature X. Available today." }
+      ]
+    }
+  }
+}

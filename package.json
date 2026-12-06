@@ -1,0 +1,15 @@
+{
+  "name": "clip-forge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Data-driven short video clips: HTML scenes -> frames -> MP4, with generated music and voice-over.",
+  "bin": { "forge": "./forge.mjs" },
+  "scripts": {
+    "forge": "node forge.mjs",
+    "doctor": "node forge.mjs doctor"
+  },
+  "devDependencies": {
+    "playwright": "1.60.0"
+  }
+}

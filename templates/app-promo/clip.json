@@ -1,0 +1,50 @@
+{
+  "name": "app-promo",
+  "description": "Vertical app ad (~25s): title, hook, phone screens with captions, end card. Add screenshots or use \"capture\".",
+  "purpose": "app-promo",
+  "bpm": 110,
+  "fps": 30,
+  "formats": ["vertical"],
+  "languages": ["en"],
+  "theme": { "accent": "#DD6440", "blobs": ["#F2B38F", "#B9CDB2"] },
+  "music": { "style": "upbeat-pop", "key": "C" },
+  "scenes": [
+    { "id": "title", "type": "title", "beats": 6, "title": "yourapp", "subtitle": "One line that says why it exists." },
+    { "id": "hook", "type": "hook", "beats": 6, "text": "The problem,<br><em>in four words?</em>",
+      "floaters": [
+        { "letter": "1", "label": "Pain point", "value": "#1" },
+        { "letter": "2", "label": "Pain point", "value": "#2" },
+        { "letter": "3", "label": "Pain point", "value": "#3" }
+      ] },
+    { "id": "feature1", "type": "device", "beats": 8, "image": "assets/{lang}/screen-1.png", "scroll": "auto", "kicker": "Feature one", "caption": "Short, punchy<br>benefit." },
+    { "id": "feature2", "type": "device", "beats": 6, "image": "assets/{lang}/screen-2.png", "kicker": "Feature two", "caption": "Another clear<br>benefit.",
+      "pill": { "text": "Wow moment ✓", "at": 2, "x": 0.6, "y": 0.6 } },
+    { "id": "feature3", "type": "device", "beats": 6, "image": "assets/{lang}/screen-3.png", "kicker": "Feature three", "caption": "The payoff.",
+      "pill": { "text": "Done.", "style": "accent", "ding": true, "at": 3, "x": 0.45, "y": 0.72 } },
+    { "id": "end", "type": "end", "beats": 7, "title": "yourapp", "tagline": "One line, <em>with feeling.</em>", "cta": "Try it free →",
+      "chips": ["Benefit one", "Benefit two"], "small": "yourapp.com" }
+  ],
+  "voiceover": {
+    "en": {
+      "engine": "phonon", "voice": "Zoey", "seed": 7,
+      "lines": [
+        { "scene": "hook", "offset": 0, "text": "Tired of the same old problem?" },
+        { "scene": "feature1", "offset": 0.5, "text": "Feature one makes it effortless." },
+        { "scene": "feature2", "text": "Feature two saves you time." },
+        { "scene": "feature3", "text": "And you're done." },
+        { "scene": "end", "offset": 0, "text": "Your app. Try it free today." }
+      ]
+    }
+  },
+  "capture": {
+    "baseUrl": "http://localhost:3000",
+    "viewport": { "width": 393, "height": 852 },
+    "scale": 2,
+    "hide": ["nextjs-portal"],
+    "shots": [
+      { "name": "screen-1", "path": "/" },
+      { "name": "screen-2", "path": "/" },
+      { "name": "screen-3", "path": "/" }
+    ]
+  }
+}

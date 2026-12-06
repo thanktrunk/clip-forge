@@ -1,0 +1,19 @@
+{
+  "name": "announcement",
+  "description": "Square social post (~18s): headline, what's new, a number, CTA. No screenshots needed.",
+  "purpose": "announcement",
+  "bpm": 112,
+  "fps": 30,
+  "formats": ["square"],
+  "languages": ["en"],
+  "theme": { "bg": "#14161B", "paper": "#23262E", "ink": "#F5F3EE", "muted": "#A3A7B0", "accent": "#FFB84D", "blobs": ["#5B3FD6", "#C2410C"],
+    "fonts": { "display": "Space Grotesk", "body": "Inter", "mono": "JetBrains Mono" }, "fontSpecs": { "display": "wght@400;700" } },
+  "music": { "style": "upbeat-pop", "key": "F" },
+  "scenes": [
+    { "id": "title", "type": "title", "beats": 6, "title": "Big news", "subtitle": "Version 2.0 is here" },
+    { "id": "new", "type": "bullets", "beats": 10, "kicker": "What's new", "title": "Faster. Simpler. Yours.",
+      "items": ["Brand-new home screen", "Dark mode everywhere", "Works offline"] },
+    { "id": "number", "type": "stat", "beats": 6, "from": 0, "to": 2, "suffix": "x", "label": "faster than before" },
+    { "id": "end", "type": "end", "beats": 6, "title": "v2.0", "tagline": "Update <em>now.</em>", "cta": "Get the update →" }
+  ]
+}

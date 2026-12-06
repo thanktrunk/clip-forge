@@ -1,0 +1,5 @@
+node_modules/
+.cache/
+projects/*/out/
+.DS_Store
+projects/*/session.json

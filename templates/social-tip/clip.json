@@ -1,0 +1,30 @@
+{
+  "name": "social-tip",
+  "description": "Vertical how-to / tip short (~22s) for Reels, TikTok, Shorts: hook question, numbered steps, quote, follow CTA.",
+  "purpose": "social-tip",
+  "bpm": 88,
+  "fps": 30,
+  "formats": ["vertical"],
+  "languages": ["en"],
+  "theme": { "bg": "#FFF6EC", "paper": "#FFFFFF", "ink": "#22201C", "muted": "#7A7268", "accent": "#E8505B", "blobs": ["#FFD3B5", "#C9E4DE"] },
+  "music": { "style": "chill-lofi", "key": "A" },
+  "scenes": [
+    { "id": "hook", "type": "hook", "beats": 6, "text": "Splitting the bill<br><em>always awkward?</em>",
+      "floaters": [ { "letter": "?", "label": "Who paid", "value": "???" }, { "letter": "!", "label": "Who owes", "value": "!!!" } ] },
+    { "id": "steps", "type": "bullets", "beats": 12, "kicker": "Try this", "title": "3 steps, zero drama", "numbered": true, "stagger": 2,
+      "items": ["Log every bill as it happens", "Split it the fair way", "Settle in one transfer"] },
+    { "id": "quote", "type": "quote", "beats": 6, "text": "Best friendship-saver we've found.", "author": "Every group chat, ever" },
+    { "id": "end", "type": "end", "beats": 6, "title": "Save this tip", "tagline": "Follow for <em>more.</em>", "cta": "Follow →" }
+  ],
+  "voiceover": {
+    "en": {
+      "engine": "phonon", "voice": "Micah", "seed": 7,
+      "lines": [
+        { "scene": "hook", "offset": 0, "text": "Splitting the bill always gets awkward?" },
+        { "scene": "steps", "offset": 0.5, "text": "Log every bill. Split it fairly. Settle in one transfer." },
+        { "scene": "quote", "offset": 0.3, "text": "Zero drama." },
+        { "scene": "end", "offset": 0, "text": "Save this, and follow for more." }
+      ]
+    }
+  }
+}

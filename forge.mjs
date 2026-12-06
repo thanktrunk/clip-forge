@@ -1,0 +1,290 @@
+#!/usr/bin/env node
+// clip-forge CLI. Run `node forge.mjs help` for usage.
+import { chromium } from 'playwright';
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = dirname(fileURLToPath(import.meta.url));
+const SIZES = { vertical: [1080, 1920], square: [1080, 1080], landscape: [1920, 1080] };
+const HELP = `clip-forge: data-driven short clips (scenes -> frames -> MP4, plus music and voice-over)
+
+usage: node forge.mjs <command> [project] [options]
+
+commands
+  new <name> [--template app-promo]   create projects/<name> from a template
+  templates                           list templates
+  capture <project>                   screenshot web pages listed in clip.json "capture"
+  login <project>                     open a browser, log in by hand, save the session for capture
+  preview <project>                   contact sheet of every scene -> out/preview-<lang>-<format>.jpg
+  timeline <project>                  write out/timeline.json (scene beats + music cues)
+  music <project>                     generate music.wav / bed.wav / sfx.wav
+  vo <project> [--lang en]            generate and mix the voice-over
+  build <project>                     timeline + music + voice-over + render + encode
+  voices [--lang en]                  list Phonon voices
+  doctor                              check that ffmpeg, uv and Chromium are available
+
+options
+  --lang en,vi          languages (default: clip.json "languages")
+  --format vertical     vertical | square | landscape, comma-separated (default: clip.json "formats")
+  --no-music            skip music      --no-vo   skip the voice-over
+  --keep-frames         keep rendered frames in .cache/`;
+
+// ── helpers ────────────────────────────────────────────────────────────────
+const args = process.argv.slice(2);
+const flag = name => args.includes(`--${name}`);
+const opt = (name, fallback) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : fallback;
+};
+const positional = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--') && !['--no-music', '--no-vo', '--keep-frames'].includes(args[i - 1])));
+const die = msg => { console.error(`error: ${msg}`); process.exit(1); };
+const log = msg => console.log(msg);
+
+function which(cmd, fallbacks = []) {
+  const r = spawnSync('which', [cmd], { encoding: 'utf8' });
+  if (r.status === 0) return r.stdout.trim();
+  return fallbacks.find(existsSync);
+}
+const UV = which('uv', [join(homedir(), '.local/bin/uv')]);
+const UVX = which('uvx', [join(homedir(), '.local/bin/uvx')]);
+
+function run(cmd, cmdArgs, { quiet = false, env } = {}) {
+  const r = spawnSync(cmd, cmdArgs, { stdio: quiet ? ['ignore', 'pipe', 'pipe'] : 'inherit', env: { ...process.env, ...env } });
+  if (r.status !== 0) die(`${cmd} failed${quiet && r.stderr ? `:\n${r.stderr.toString().slice(-2000)}` : ''}`);
+  return r;
+}
+
+function projectDir(name) {
+  if (!name) die('missing project name');
+  const dir = isAbsolute(name) || name.includes('/') ? resolve(name) : join(ROOT, 'projects', name);
+  if (!existsSync(join(dir, 'clip.json'))) die(`no clip.json in ${dir}`);
+  return dir;
+}
+const readClip = dir => JSON.parse(readFileSync(join(dir, 'clip.json'), 'utf8'));
+const outDir = dir => { const o = join(dir, 'out'); mkdirSync(o, { recursive: true }); return o; };
+const list = (value, fallback) => (value ? value.split(',') : fallback).map(s => s.trim()).filter(Boolean);
+
+async function openClip(dir, lang, format) {
+  const clip = readClip(dir);
+  const [width, height] = SIZES[format] ?? die(`unknown format "${format}"`);
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+  page.on('pageerror', e => console.error(`  page error: ${e.message}`));
+  await page.addInitScript(injected => Object.assign(window, injected), {
+    CLIP: clip, LANG: lang, FORMAT: format, BASE: pathToFileURL(dir + '/').href,
+  });
+  await page.goto(pathToFileURL(join(ROOT, 'engine/template.html')).href);
+  await page.evaluate(() => window.READY);
+  return { browser, page, clip };
+}
+
+async function writeTimeline(dir) {
+  const clip = readClip(dir);
+  const { browser, page } = await openClip(dir, clip.languages?.[0] ?? 'en', (clip.formats ?? ['vertical'])[0]);
+  const timeline = await page.evaluate(() => window.TIMELINE);
+  await browser.close();
+  const file = join(outDir(dir), 'timeline.json');
+  writeFileSync(file, JSON.stringify(timeline, null, 2));
+  return { file, timeline };
+}
+
+// ── commands ───────────────────────────────────────────────────────────────
+const commands = {
+  help() { log(HELP); },
+
+  templates() {
+    for (const t of readdirSync(join(ROOT, 'templates'))) {
+      const c = JSON.parse(readFileSync(join(ROOT, 'templates', t, 'clip.json'), 'utf8'));
+      log(`${t.padEnd(20)} ${c.description ?? ''}`);
+    }
+  },
+
+  new() {
+    const name = positional[1] ?? die('usage: new <name> [--template app-promo]');
+    const template = opt('template', 'app-promo');
+    const src = join(ROOT, 'templates', template);
+    if (!existsSync(src)) die(`no template "${template}" (see: node forge.mjs templates)`);
+    const dst = join(ROOT, 'projects', name);
+    if (existsSync(dst)) die(`projects/${name} already exists`);
+    cpSync(src, dst, { recursive: true });
+    const clip = readClip(dst);
+    clip.name = name;
+    writeFileSync(join(dst, 'clip.json'), JSON.stringify(clip, null, 2) + '\n');
+    log(`created projects/${name} from "${template}". Edit projects/${name}/clip.json, then: node forge.mjs preview ${name}`);
+  },
+
+  async capture() {
+    const dir = projectDir(positional[1]);
+    const clip = readClip(dir);
+    const cap = clip.capture ?? die('clip.json has no "capture" section');
+    const langs = list(opt('lang'), cap.languages ?? clip.languages ?? ['en']);
+    const vp = cap.viewport ?? { width: 393, height: 852 };
+    const storageState = cap.storageState ? resolve(dir, cap.storageState) : undefined;
+    if (storageState && !existsSync(storageState)) die(`storageState not found: ${storageState}`);
+    const browser = await chromium.launch();
+    const context = await browser.newContext({ viewport: vp, deviceScaleFactor: cap.scale ?? 2, isMobile: cap.mobile ?? true, hasTouch: cap.mobile ?? true, storageState });
+    const page = await context.newPage();
+    for (const lang of langs) {
+      for (const shot of cap.shots) {
+        const url = new URL(shot.path.replaceAll('{lang}', lang), cap.baseUrl).href;
+        await page.goto(url, { waitUntil: 'load' });
+        if (new URL(page.url()).origin !== new URL(cap.baseUrl).origin) {
+          await browser.close();
+          die(`${url} redirected to ${page.url()}: probably not logged in. Refresh the session: node forge.mjs login ${positional[1]}`);
+        }
+        for (const sel of [].concat(shot.click ?? [])) await page.click(sel);
+        await page.waitForTimeout(shot.wait ?? 1000);
+        await page.evaluate(sels => sels.forEach(s => document.querySelectorAll(s).forEach(e => e.remove())), cap.hide ?? []);
+        const file = join(dir, (cap.out ?? 'assets/{lang}').replaceAll('{lang}', lang), `${shot.name}.png`);
+        mkdirSync(dirname(file), { recursive: true });
+        await page.screenshot({ path: file, fullPage: shot.fullPage ?? true });
+        log(`  ${lang} ${shot.name} <- ${url}`);
+      }
+    }
+    await browser.close();
+  },
+
+  async login() {
+    const dir = projectDir(positional[1]);
+    const cap = readClip(dir).capture ?? die('clip.json has no "capture" section');
+    const file = resolve(dir, cap.storageState ?? 'session.json');
+    const browser = await chromium.launch({ headless: false });
+    const context = await browser.newContext({ viewport: cap.viewport ?? { width: 393, height: 852 } });
+    const page = await context.newPage();
+    await page.goto(cap.baseUrl);
+    log(`Log in in the browser window, then press Enter here to save the session to ${file}`);
+    await new Promise(res => process.stdin.once('data', res));
+    mkdirSync(dirname(file), { recursive: true });
+    await context.storageState({ path: file });
+    await browser.close();
+    log(`saved ${file}${cap.storageState ? '' : ' (add "storageState": "session.json" to capture)'}`);
+    process.exit(0);
+  },
+
+  async timeline() {
+    const dir = projectDir(positional[1]);
+    const { file, timeline } = await writeTimeline(dir);
+    log(`${file}\n${timeline.totalBeats} beats = ${timeline.duration.toFixed(2)}s at ${timeline.bpm} BPM (drop ${timeline.drop}, final ${timeline.final})`);
+  },
+
+  async music(dir = projectDir(positional[1])) {
+    const clip = readClip(dir);
+    if (clip.music === false) return log('music disabled in clip.json');
+    const { file } = await writeTimeline(dir);
+    UV ?? die('uv not found: install from https://docs.astral.sh/uv/');
+    run(UV, ['run', '--quiet', '--script', join(ROOT, 'audio/music.py'), join(dir, 'clip.json'), file, outDir(dir)]);
+  },
+
+  async vo(dir = projectDir(positional[1]), langs) {
+    const clip = readClip(dir);
+    const file = join(outDir(dir), 'timeline.json');
+    if (!existsSync(file)) await writeTimeline(dir);
+    for (const lang of langs ?? list(opt('lang'), clip.languages ?? ['en'])) {
+      if (!clip.voiceover?.[lang]) { log(`  [${lang}] no voiceover configured, skipping`); continue; }
+      run(UV, ['run', '--quiet', '--script', join(ROOT, 'audio/vo.py'), dir, file, lang, outDir(dir)], { env: { FORGE_UVX: UVX } });
+    }
+  },
+
+  async preview() {
+    const dir = projectDir(positional[1]);
+    const clip = readClip(dir);
+    for (const lang of list(opt('lang'), clip.languages ?? ['en'])) {
+      for (const format of list(opt('format'), clip.formats ?? ['vertical'])) {
+        const { browser, page } = await openClip(dir, lang, format);
+        const tl = await page.evaluate(() => window.TIMELINE);
+        const B = 60 / tl.bpm;
+        const tmp = join(ROOT, '.cache', `preview-${clip.name}-${lang}-${format}`);
+        rmSync(tmp, { recursive: true, force: true });
+        mkdirSync(tmp, { recursive: true });
+        const shots = [];
+        for (const [k, s] of tl.scenes.entries()) {
+          const t = (s.startBeat + s.delayBeats + Math.min(s.beats * .6, s.beats - .5)) * B;
+          await page.evaluate(x => window.render(x), t);
+          const f = join(tmp, `${String(k).padStart(2, '0')}.jpg`);
+          await page.screenshot({ path: f, type: 'jpeg', quality: 85 });
+          shots.push(f);
+        }
+        await browser.close();
+        const [W, H] = SIZES[format];
+        const w = format === 'landscape' ? 480 : 300;
+        const h = Math.round((w * H) / W / 2) * 2;
+        const cols = Math.min(shots.length, format === 'landscape' ? 3 : 5);
+        const layout = shots.map((_, i) => `${(i % cols) * w}_${Math.floor(i / cols) * h}`).join('|');
+        const scale = shots.map((_, i) => `[${i}]scale=${w}:${h}[s${i}]`).join(';');
+        const ins = shots.map((_, i) => `[s${i}]`).join('');
+        const out = join(outDir(dir), `preview-${lang}-${format}.jpg`);
+        run('ffmpeg', ['-loglevel', 'error', '-y', ...shots.flatMap(f => ['-i', f]), '-filter_complex',
+          shots.length > 1 ? `${scale};${ins}xstack=inputs=${shots.length}:layout=${layout}:fill=white` : `[0]scale=${w}:${h}`,
+          '-frames:v', '1', out]);
+        rmSync(tmp, { recursive: true, force: true });
+        log(`  ${out}`);
+      }
+    }
+  },
+
+  async build() {
+    const dir = projectDir(positional[1]);
+    const clip = readClip(dir);
+    const langs = list(opt('lang'), clip.languages ?? ['en']);
+    const formats = list(opt('format'), clip.formats ?? ['vertical']);
+    const out = outDir(dir);
+    const { timeline } = await writeTimeline(dir);
+    log(`${clip.name}: ${timeline.duration.toFixed(2)}s, ${langs.join('+')} x ${formats.join('+')}`);
+    const music = clip.music !== false && !flag('no-music');
+    if (music) await commands.music(dir);
+    const voLangs = flag('no-vo') ? [] : langs.filter(l => clip.voiceover?.[l]);
+    if (voLangs.length) await commands.vo(dir, voLangs);
+    const fps = clip.fps ?? 30;
+
+    for (const lang of langs) {
+      for (const format of formats) {
+        const frames = join(ROOT, '.cache', `${clip.name}-${lang}-${format}`);
+        rmSync(frames, { recursive: true, force: true });
+        mkdirSync(frames, { recursive: true });
+        const { browser, page } = await openClip(dir, lang, format);
+        const total = Math.round(timeline.duration * fps);
+        for (let i = 0; i < total; i++) {
+          await page.evaluate(t => window.render(t), i / fps);
+          await page.screenshot({ path: join(frames, `${String(i).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 92 });
+          if (i % fps === 0) process.stdout.write(`\r  rendering ${lang}/${format} ${Math.round((100 * i) / total)}%`);
+        }
+        process.stdout.write(`\r  rendering ${lang}/${format} done   \n`);
+        await browser.close();
+
+        const audio = voLangs.includes(lang) ? join(out, `mix-${lang}.wav`) : music ? join(out, 'music.wav') : null;
+        const file = join(out, `${clip.name}-${lang}-${format}.mp4`);
+        run('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', String(fps), '-i', join(frames, '%05d.jpg'),
+          ...(audio ? ['-i', audio] : []),
+          '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p',
+          ...(audio ? ['-c:a', 'aac', '-b:a', '192k', ...(audio.endsWith('music.wav') ? ['-af', 'loudnorm=I=-14:TP=-1.5:LRA=7'] : []), '-shortest'] : ['-an']),
+          '-movflags', '+faststart', file]);
+        if (!flag('keep-frames')) rmSync(frames, { recursive: true, force: true });
+        const vo = existsSync(join(out, `vo-${lang}.json`)) && voLangs.includes(lang) ? JSON.parse(readFileSync(join(out, `vo-${lang}.json`), 'utf8')) : null;
+        log(`  -> ${file}${vo && !vo.publishable ? '   (voice-over NOT publishable)' : ''}`);
+      }
+    }
+  },
+
+  voices() {
+    run(UVX ?? die('uvx not found'), ['ptts', '--list-voices', '-l', opt('lang', 'en')]);
+  },
+
+  doctor() {
+    const checks = [
+      ['ffmpeg', which('ffmpeg')],
+      ['ffprobe', which('ffprobe')],
+      ['uv', UV],
+      ['uvx', UVX],
+      ['say (macOS, drafts only)', which('say')],
+      ['chromium (playwright)', existsSync(chromium.executablePath()) ? chromium.executablePath() : null],
+    ];
+    for (const [name, path] of checks) log(`${path ? 'ok ' : 'MISSING'}  ${name}${path ? `  ${path}` : ''}`);
+    if (!checks[5][1]) log('fix: npx playwright install chromium');
+  },
+};
+
+const cmd = commands[positional[0] ?? 'help'] ?? (() => die(`unknown command "${positional[0]}". Try: node forge.mjs help`));
+await cmd();

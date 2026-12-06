@@ -1,0 +1,101 @@
+{
+  "name": "billchill-promo",
+  "description": "30s app ad for BillChill: hook, six app screens, end card.",
+  "purpose": "app-promo",
+  "bpm": 110,
+  "fps": 30,
+  "formats": ["vertical", "square", "landscape"],
+  "languages": ["en", "vi"],
+  "theme": {
+    "bg": "#EFE9DF", "paper": "#F8F4EC", "ink": "#1B1A18", "muted": "#6F6A62", "accent": "#DD6440", "accent2": "#3F6B4A",
+    "blobs": ["#F2B38F", "#B9CDB2"],
+    "fonts": { "display": "Newsreader", "body": "Be Vietnam Pro", "mono": "JetBrains Mono" }
+  },
+  "music": { "style": "upbeat-pop", "key": "C" },
+  "scenes": [
+    { "id": "title", "type": "title", "beats": 6, "title": "billchill",
+      "subtitle": { "en": "Split bills, keep the vibes.", "vi": "Chia tiền nhẹ tênh, giữ trọn cuộc vui." } },
+    { "id": "hook", "type": "hook", "beats": 6,
+      "text": { "en": "Trip's over.<br><em>Who owes who?</em>", "vi": "Đi chơi xong.<br><em>Ai nợ ai?</em>" },
+      "floaters": [
+        { "letter": "V", "color": "#B98A4E", "label": { "en": "Villa", "vi": "Biệt thự" }, "value": "4.800.000 ₫" },
+        { "letter": "B", "color": "#DD6440", "label": { "en": "BBQ", "vi": "Nướng BBQ" }, "value": "1.200.000 ₫" },
+        { "letter": "M", "color": "#4E6B7E", "label": { "en": "Bikes", "vi": "Thuê xe" }, "value": "800.000 ₫" },
+        { "letter": "C", "color": "#7A5C93", "label": { "en": "Coffee", "vi": "Cà phê" }, "value": "240.000 ₫" },
+        { "letter": "T", "color": "#A4472F", "label": { "en": "Canyoning", "vi": "Vượt thác" }, "value": "2.400.000 ₫" }
+      ] },
+    { "id": "log", "type": "device", "beats": 8, "image": "assets/{lang}/activity.png", "scroll": 0.85,
+      "kicker": { "en": "Log it", "vi": "Ghi lại" },
+      "caption": { "en": "Every bill,<br>in seconds.", "vi": "Mọi hoá đơn,<br>vài giây là xong." } },
+    { "id": "split", "type": "device", "beats": 6, "image": "assets/{lang}/addexpense.png",
+      "kicker": { "en": "Split it", "vi": "Chia tiền" },
+      "caption": { "en": "Equal, shares,<br>amounts or %.", "vi": "Chia đều, theo phần,<br>số tiền hay %." },
+      "pill": { "text": { "en": "Split 4 ways ✓", "vi": "Chia 4 người ✓" }, "at": 2, "beats": 8, "x": 0.66, "y": 0.56 } },
+    { "id": "fair", "type": "device", "beats": 4, "image": "assets/{lang}/expense.png",
+      "kicker": { "en": "Fair & square", "vi": "Công bằng" },
+      "caption": { "en": "Everyone sees<br>their share.", "vi": "Ai cũng thấy<br>phần của mình." } },
+    { "id": "balances", "type": "device", "beats": 6, "image": "assets/{lang}/balances.png",
+      "kicker": { "en": "Know it", "vi": "Rõ ràng" },
+      "caption": { "en": "Who owes who.<br>Instantly.", "vi": "Ai nợ ai?<br>Biết ngay." },
+      "pill": { "text": { "en": "3 transfers. Done.", "vi": "3 lần chuyển. Xong!" }, "style": "accent", "ding": true, "at": 3, "beats": 8, "x": 0.47, "y": 0.74 } },
+    { "id": "settle", "type": "device", "beats": 6, "image": "assets/{lang}/settle.png",
+      "kicker": { "en": "Settle it", "vi": "Thanh toán" },
+      "caption": { "en": "Fewest transfers.<br>Least awkward.", "vi": "Ít lần chuyển nhất.<br>Đỡ ngại nhất." } },
+    { "id": "stats", "type": "device", "beats": 7, "image": "assets/{lang}/stats.png", "scroll": 0.41,
+      "kicker": { "en": "See it", "vi": "Thống kê" },
+      "caption": { "en": "Where did all<br>the money go?", "vi": "Tiền đi đâu<br>hết rồi?" },
+      "pill": { "text": { "en": "EN · VI · any currency", "vi": "VI · EN · nhiều loại tiền" }, "at": 2, "beats": 4.5, "x": -0.2, "y": 0.88 } },
+    { "id": "end", "type": "end", "beats": 7, "title": "billchill",
+      "tagline": { "en": "Split bills, <em>keep the vibes.</em>", "vi": "Chia tiền nhẹ tênh, <em>giữ trọn cuộc vui.</em>" },
+      "cta": { "en": "Let's go →", "vi": "Vào thôi →" },
+      "chips": [
+        { "en": "Shared ledgers", "vi": "Sổ sách chung" },
+        { "en": "Smart settle-up", "vi": "Thanh toán thông minh" },
+        { "en": "Any currency", "vi": "Nhiều loại tiền" }
+      ],
+      "small": { "en": "Free for friends.", "vi": "Miễn phí cho bạn bè." } }
+  ],
+  "voiceover": {
+    "en": {
+      "engine": "phonon", "voice": "Zoey", "seed": 7,
+      "lines": [
+        { "scene": "hook", "offset": 0, "text": "Trip's over... so, who owes who?" },
+        { "scene": "log", "offset": 0.5, "text": "Drop every bill into Bill Chill, in seconds." },
+        { "scene": "split", "text": "Split it equally, by shares, or by percent." },
+        { "scene": "fair", "offset": 0.2, "text": "Everyone sees their share." },
+        { "scene": "balances", "text": "Instantly know who owes who." },
+        { "scene": "settle", "text": "Settle up in the fewest transfers." },
+        { "scene": "stats", "text": "And see where all the money actually went." },
+        { "scene": "end", "offset": 0, "text": "Bill Chill. Split bills, keep the vibes!" }
+      ]
+    },
+    "vi": {
+      "engine": "say", "voice": "Linh", "rate": 185,
+      "lines": [
+        { "scene": "hook", "offset": 0, "text": "Đi chơi xong rồi... vậy, ai nợ ai đây?" },
+        { "scene": "log", "offset": 0.5, "text": "Ghi mọi khoản chi vào Bill Chill, chỉ vài giây là xong." },
+        { "scene": "split", "text": "Chia đều, theo phần, hay theo phần trăm." },
+        { "scene": "fair", "offset": 0.2, "text": "Ai cũng thấy phần của mình." },
+        { "scene": "balances", "text": "Ai nợ ai? Biết ngay lập tức." },
+        { "scene": "settle", "text": "Thanh toán với ít lần chuyển tiền nhất." },
+        { "scene": "stats", "text": "Và xem tiền đã đi đâu hết rồi." },
+        { "scene": "end", "offset": 0, "text": "Bill Chill. Chia tiền nhẹ tênh, giữ trọn cuộc vui!" }
+      ]
+    }
+  },
+  "capture": {
+    "baseUrl": "http://localhost:3000",
+    "storageState": "session.json",
+    "viewport": { "width": 393, "height": 852 },
+    "scale": 2,
+    "hide": ["nextjs-portal"],
+    "shots": [
+      { "name": "activity", "path": "/{lang}/groups/65603c58-391e-41fb-a194-e8957f49b075" },
+      { "name": "balances", "path": "/{lang}/groups/65603c58-391e-41fb-a194-e8957f49b075", "click": "[role=tab]:nth-of-type(2)" },
+      { "name": "stats", "path": "/{lang}/groups/65603c58-391e-41fb-a194-e8957f49b075", "click": "[role=tab]:nth-of-type(3)" },
+      { "name": "settle", "path": "/{lang}/groups/65603c58-391e-41fb-a194-e8957f49b075/settle" },
+      { "name": "addexpense", "path": "/{lang}/groups/65603c58-391e-41fb-a194-e8957f49b075/expenses/new" },
+      { "name": "expense", "path": "/{lang}/groups/65603c58-391e-41fb-a194-e8957f49b075/expenses/f28cb580-fa17-4f95-98d0-c9aeaa19d45e" }
+    ]
+  }
+}

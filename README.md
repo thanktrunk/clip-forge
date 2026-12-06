@@ -1,0 +1,156 @@
+# clip-forge
+
+Make short video clips from a JSON file: app ads, feature explainers, announcements, social tips.
+Each clip is a list of **scenes** in `clip.json`. clip-forge animates them on a beat grid, renders every
+frame in headless Chrome, generates matching **music**, adds a **voice-over**, and encodes MP4s in
+vertical, square and landscape formats, in as many languages as you like.
+
+```
+clip.json ──▶ engine (HTML scenes) ──▶ frames ──▶ ffmpeg ──▶ out/<name>-<lang>-<format>.mp4
+     │                │
+     │                └─▶ timeline.json (scene beats + cues)
+     │                          ├─▶ audio/music.py ──▶ music.wav · bed.wav · sfx.wav
+     └─ voiceover ──────────────┴─▶ audio/vo.py    ──▶ mix-<lang>.wav · <name>-<lang>.srt
+```
+
+## Quick start
+
+```bash
+npm install                                         # Playwright (Chromium)
+node forge.mjs doctor                               # checks ffmpeg, uv, Chromium
+node forge.mjs new my-ad --template app-promo       # copy a template into projects/my-ad
+node forge.mjs preview my-ad                        # one frame per scene -> projects/my-ad/out/preview-*.jpg
+node forge.mjs build my-ad                          # music + voice-over + MP4s
+```
+
+Requirements: Node 20+, `ffmpeg`, [`uv`](https://docs.astral.sh/uv/) (runs the Python audio scripts and Phonon TTS without installing anything globally). macOS `say` is optional, for drafts.
+
+## Templates
+
+| Template | Format | Music | Use it for |
+|---|---|---|---|
+| `app-promo` | vertical | upbeat-pop | App ads with phone screenshots |
+| `feature-explainer` | landscape | minimal-tech | Website or YouTube explainers |
+| `announcement` | square | upbeat-pop | Release and news posts (no screenshots needed) |
+| `social-tip` | vertical | chill-lofi | Reels, TikTok and Shorts how-tos |
+
+`projects/billchill-promo` is a complete real example (6 screens, EN + VI, all three formats).
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `new <name> --template <t>` | Create `projects/<name>` from a template |
+| `templates` | List templates |
+| `capture <project>` | Screenshot the web pages in `clip.json` `capture` (2x, mobile viewport, optional login state) |
+| `login <project>` | Open a browser, log in by hand, save the session to `storageState` for `capture` |
+| `preview <project>` | Contact sheet of every scene, per language and format. Fast: use it while editing. |
+| `timeline <project>` | Write `out/timeline.json`: beats, duration, music cues |
+| `music <project>` | Generate the soundtrack |
+| `vo <project> [--lang en]` | Generate and mix the voice-over |
+| `build <project>` | Everything, then encode MP4s |
+| `voices [--lang en]` | List Phonon voices |
+| `doctor` | Check tools |
+
+Options: `--lang en,vi`, `--format vertical,square,landscape`, `--no-music`, `--no-vo`, `--keep-frames`.
+
+## clip.json
+
+```jsonc
+{
+  "name": "my-ad",
+  "bpm": 110,                       // every timing is in beats of this tempo
+  "fps": 30,
+  "formats": ["vertical"],          // vertical 1080x1920 · square 1080x1080 · landscape 1920x1080
+  "languages": ["en", "vi"],
+  "theme": {
+    "bg": "#EFE9DF", "paper": "#F8F4EC", "ink": "#1B1A18", "muted": "#6F6A62", "accent": "#DD6440",
+    "blobs": ["#F2B38F", "#B9CDB2"],                       // two soft background shapes
+    "fonts": { "display": "Newsreader", "body": "Be Vietnam Pro", "mono": "JetBrains Mono" },  // Google Fonts
+    "fontSpecs": { "display": "wght@400;700" }             // optional, when a font lacks the default weights/italics
+  },
+  "music": { "style": "upbeat-pop", "key": "C" },          // or false for no music
+  "scenes": [ /* see below */ ],
+  "voiceover": { "en": { /* see below */ } },
+  "capture": { /* optional, see below */ }
+}
+```
+
+Any text can be a plain string or a per-language object: `{ "en": "Hi", "vi": "Chào" }`.
+Text may contain `<br>` and `<em>` (accent-coloured italic). Image paths may contain `{lang}`.
+
+### Scene types
+
+Every scene has `type`, `beats` and an optional `id` (voice-over lines refer to it).
+
+| type | Fields | Notes |
+|---|---|---|
+| `title` | `title`, `subtitle` | Big wordmark |
+| `hook` | `text`, `floaters: [{letter, color, label, value, x?, y?}]` | Question plus floating cards that land on the beat |
+| `device` | `image`, `kicker`, `caption`, `scroll` (0–1 or `"auto"`), `pill`/`pills` | Consecutive device scenes share one phone that slides in and out once |
+| `image` | `image`, `kicker`, `caption` | Full-bleed photo with a slow zoom |
+| `bullets` | `kicker`, `title`, `items[]`, `numbered`, `stagger` (beats) | Items pop in one by one |
+| `stat` | `from`, `to`, `prefix`, `suffix`, `decimals`, `label` | Counting number |
+| `quote` | `text`, `author` | Testimonial |
+| `end` | `title`, `tagline`, `cta`, `chips[]`, `small` | End card, CTA pulses on the beat |
+
+Pills: `{ "text": ..., "at": 2, "beats": 6, "style": "dark" | "accent", "x": 0.6, "y": 0.6, "ding": true }`.
+`at` is beats after the scene starts; on device scenes `x`/`y` are fractions of the phone, elsewhere of the frame.
+
+### Music
+
+Styles: `upbeat-pop`, `chill-lofi`, `minimal-tech`, `ambient`. Any key (`"key": "F#"`).
+The arrangement follows the timeline automatically: a filtered intro builds into a **drop** on the first main
+scene, a breakdown before the end card, and a final chord on it. Whooshes, pops and dings land on scene
+changes, pills and the CTA. Advanced: `"overrides": { "kick": [0, 2], "lead": false, ... }` (see `STYLES` in `audio/music.py`).
+
+### Voice-over
+
+```jsonc
+"voiceover": {
+  "en": {
+    "engine": "phonon",            // phonon | say | files
+    "voice": "Zoey",               // node forge.mjs voices
+    "seed": 7,                     // same seed = same take
+    "lines": [
+      { "scene": "hook", "offset": 0, "text": "Trip's over... so, who owes who?" },
+      { "scene": "log", "offset": 0.5, "text": "..." }   // offset in beats from the scene start (default 0.3)
+    ]
+  }
+}
+```
+
+Each line may run until the next line starts. If it is up to 12% too long it is sped up automatically;
+otherwise `vo` prints `TOO LONG`, and you shorten the line or give the scene more beats.
+The music ducks under the voice; sound effects stay on top. Subtitles go to `out/<name>-<lang>.srt`.
+
+| Engine | Quality | Can you publish it? |
+|---|---|---|
+| `phonon` with `phonon-31m-en` (default for English) | Natural | ✅ Apache-2.0 model and voices |
+| `phonon` with a `phonon-40m-*` model (FR, DE, ES, PT) | Natural | ❌ CC BY-NC 4.0, non-commercial only |
+| `say` (macOS voices, e.g. Linh for Vietnamese) | Robotic | ❌ macOS licence: personal, non-commercial use only |
+| `files` (your own recordings: `vo/<lang>/line_01.wav`, ...) | Yours | ✅ |
+
+`build` prints `(voice-over NOT publishable)` next to any video that uses a non-publishable voice.
+There is no publishable synthetic voice for Vietnamese yet: record the lines and use `files`.
+
+### Capture
+
+```jsonc
+"capture": {
+  "baseUrl": "http://localhost:3000",
+  "storageState": "session.json",   // optional: logged-in session, created by `login` (git-ignored: it holds cookies)
+  "viewport": { "width": 393, "height": 852 }, "scale": 2,
+  "hide": ["nextjs-portal"],                             // elements removed before the shot
+  "shots": [ { "name": "home", "path": "/{lang}/home", "click": "[role=tab]:nth-of-type(2)", "fullPage": true } ]
+}
+```
+
+Saved to `assets/{lang}/<name>.png`. Full-page shots let `device` scenes scroll.
+
+## What's free to publish
+
+- **Music and sound effects:** generated from code by `audio/music.py`, no samples.
+- **Fonts:** Google Fonts (mostly SIL Open Font License; check yours).
+- **Voice:** see the table above.
+- **Your screenshots and copy:** yours.
