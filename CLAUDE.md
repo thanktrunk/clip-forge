@@ -6,13 +6,14 @@ Clip generation workspace. Read README.md for the full `clip.json` reference.
 
 | Path | Purpose |
 |---|---|
-| `forge.mjs` | CLI: new, capture, preview, timeline, music, vo, build, voices, doctor |
+| `forge.mjs` | CLI: new, capture, preview, timeline, music, vo, build, voices, doctor, skill |
 | `engine/runtime.js` | Scene engine. `window.render(t)` is a pure function of time; exports `window.TIMELINE` |
 | `engine/styles.css` | Layout for all formats, sized with stage container units (`cqmin`, `cqh`, `cqw`) |
 | `audio/music.py` | Soundtrack synth (numpy, run with `uv run --script`). Reads `out/timeline.json` |
 | `audio/vo.py` | Voice-over: Phonon / VieNeu / say / files, fit check, ducking mix, SRT |
 | `audio/vieneu_tts.py` | Vietnamese TTS helper (VieNeu-TTS v3 Turbo), called by `vo.py` |
 | `templates/<name>/clip.json` | Starters copied by `new` |
+| `.agents/skills/clip-forge/SKILL.md` | Agent skill (Claude Code, Codex, Copilot); `.claude/skills/clip-forge` is a symlink to it. `skill install` copies it to each agent |
 | `projects/<name>/` | One folder per clip: `clip.json`, `assets/`, `out/` (generated, git-ignored) |
 | `projects/private-<name>/` | Same, but git-ignored entirely: never committed or pushed |
 
@@ -45,3 +46,4 @@ durations, loudness) and tell the user to listen before publishing.
 - Use Orca's built-in browser for looking at pages interactively. `capture` uses headless Playwright on purpose
   (reproducible, high-DPI, logged-in via `storageState`).
 - Generated files live in `projects/*/out/` and `.cache/`; never commit them.
+- When commands, scene types, music styles or voice engines change, update `.agents/skills/clip-forge/SKILL.md` too.

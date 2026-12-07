@@ -25,6 +25,8 @@ commands
   build <project>                     timeline + music + voice-over + render + encode
   voices [--lang en|vi]               list voices (Phonon; --lang vi or --engine vieneu: VieNeu-TTS)
   doctor                              check that ffmpeg, uv and Chromium are available
+  skill install|status|uninstall      install the clip-forge agent skill for Claude Code, Codex and Copilot
+        [--agent claude,codex,copilot] [--dir <skills folder>]   (default: every agent found on this machine)
 
 options
   --lang en,vi          languages (default: clip.json "languages")
@@ -341,6 +343,68 @@ const commands = {
     for (const [name, path] of checks) log(`${path ? 'ok ' : 'MISSING'}  ${name}${path ? `  ${path}` : ''}`);
     if (!checks[5][1]) log('fix: npx playwright install chromium');
   },
+};
+
+// ── agent skill ────────────────────────────────────────────────────────────
+// One SKILL.md (Agent Skills format) serves Claude Code, Codex and GitHub Copilot; only the folder differs.
+// Installed copies get the repo path, so an agent can make clips from any directory.
+const SKILL_SRC = join(ROOT, '.agents/skills/clip-forge');
+const AGENT_HOMES = {
+  claude: join(homedir(), '.claude'),
+  codex: process.env.CODEX_HOME || join(homedir(), '.codex'),
+  copilot: join(homedir(), '.copilot'),
+};
+const skillText = () => readFileSync(join(SKILL_SRC, 'SKILL.md'), 'utf8')
+  .replace(/^(---\n[\s\S]*?\n---\n)/, `$1\n> Installed by \`node forge.mjs skill install\`. The clip-forge repo is at \`${ROOT}\`:\n> \`cd\` there before running any command. Re-run the install after updating the repo.\n`);
+const skillTargets = () => {
+  if (opt('dir')) return [['dir', join(resolve(opt('dir')), 'clip-forge'), true]];
+  const asked = opt('agent');
+  const names = asked ? list(asked) : Object.keys(AGENT_HOMES).filter(a => existsSync(AGENT_HOMES[a]));
+  for (const a of names) if (!AGENT_HOMES[a]) die(`unknown agent "${a}" (claude, codex, copilot)`);
+  return names.map(a => [a, join(AGENT_HOMES[a], 'skills', 'clip-forge'), Boolean(asked)]);
+};
+const skillState = dir => {
+  const f = join(dir, 'SKILL.md');
+  if (!existsSync(f)) return 'missing';
+  return readFileSync(f, 'utf8') === skillText() ? 'current' : 'outdated';
+};
+commands.skill = () => {
+  const action = positional[1] ?? 'status';
+  const claudeCopy = join(AGENT_HOMES.claude, 'skills', 'clip-forge');
+  if (action === 'install') {
+    const targets = skillTargets();
+    if (!targets.length) die('no agent found (~/.claude, ~/.codex, ~/.copilot). Pick one: --agent claude|codex|copilot, or --dir <path>');
+    for (const [agent, dir, explicit] of targets) {
+      // Copilot also reads ~/.claude/skills: a second copy would show the skill twice.
+      if (agent === 'copilot' && !explicit && (targets.some(t => t[0] === 'claude') || existsSync(join(claudeCopy, 'SKILL.md')))) {
+        log(`  copilot  skipped: Copilot already reads ${claudeCopy} (force with --agent copilot)`);
+        continue;
+      }
+      rmSync(dir, { recursive: true, force: true });
+      cpSync(SKILL_SRC, dir, { recursive: true, dereference: true });
+      writeFileSync(join(dir, 'SKILL.md'), skillText());
+      log(`  ${agent.padEnd(8)} installed  ${dir}`);
+    }
+  } else if (action === 'uninstall') {
+    const targets = opt('dir') || opt('agent') ? skillTargets() : Object.keys(AGENT_HOMES).map(a => [a, join(AGENT_HOMES[a], 'skills', 'clip-forge')]);
+    for (const [agent, dir] of targets) {
+      const f = join(dir, 'SKILL.md');
+      if (!existsSync(f)) continue;
+      if (!/^name: clip-forge$/m.test(readFileSync(f, 'utf8'))) { log(`  ${agent.padEnd(8)} left alone: ${dir} is not the clip-forge skill`); continue; }
+      rmSync(dir, { recursive: true, force: true });
+      log(`  ${agent.padEnd(8)} removed    ${dir}`);
+    }
+  } else if (action === 'status') {
+    const targets = opt('dir') ? skillTargets() : Object.keys(AGENT_HOMES).map(a => [a, join(AGENT_HOMES[a], 'skills', 'clip-forge')]);
+    for (const [agent, dir] of targets) {
+      const found = agent === 'dir' || existsSync(AGENT_HOMES[agent]);
+      log(`  ${agent.padEnd(8)} ${found ? skillState(dir).padEnd(9) : 'not found'.padEnd(9)}  ${dir}`);
+    }
+    if (!opt('dir') && skillState(claudeCopy) !== 'missing' && skillState(join(AGENT_HOMES.copilot, 'skills', 'clip-forge')) !== 'missing') {
+      log('  ! installed for both Claude and Copilot: Copilot reads both folders and lists the skill twice');
+    }
+    log(`  in this repo: .agents/skills/clip-forge (Codex, Copilot) and .claude/skills/clip-forge (Claude Code) load it automatically`);
+  } else die('usage: skill install|status|uninstall [--agent claude,codex,copilot] [--dir <path>]');
 };
 
 const cmd = commands[positional[0] ?? 'help'] ?? (() => die(`unknown command "${positional[0]}". Try: node forge.mjs help`));

@@ -58,8 +58,36 @@ template with placeholder screens. Rebuild one with `node forge.mjs new tmp --te
 | `build <project>` | Everything, then encode MP4s |
 | `voices [--lang en]` | List Phonon voices |
 | `doctor` | Check tools |
+| `skill install\|status\|uninstall` | Install the agent skill for Claude Code, Codex and Copilot (see above) |
 
 Options: `--lang en,vi`, `--format vertical,square,landscape`, `--no-music`, `--no-vo`, `--keep-frames`.
+
+## Use it as an AI skill (Claude Code, Codex, GitHub Copilot)
+
+clip-forge ships an [Agent Skill](.agents/skills/clip-forge/SKILL.md) that teaches a coding agent the whole workflow:
+gather the inputs, pick a template, write `clip.json`, prepare photos and footage, preview, build, verify and flag
+licensing issues. Ask it for "a 30s vertical promo for my app" or "a review clip from these photos".
+
+Inside this repo it loads automatically (`.claude/skills/` for Claude Code, `.agents/skills/` for Codex and Copilot).
+To use it from any folder, install it for the agents on your machine:
+
+```bash
+node forge.mjs skill install                      # every agent found: ~/.claude, ~/.codex, ~/.copilot
+node forge.mjs skill install --agent codex        # or pick: claude, codex, copilot
+node forge.mjs skill install --dir path/to/.github/skills   # any other skills folder
+node forge.mjs skill status                       # missing / current / outdated, per agent
+node forge.mjs skill uninstall
+```
+
+| Agent | Installed to | Repo-level |
+|---|---|---|
+| Claude Code | `~/.claude/skills/clip-forge` | `.claude/skills/` |
+| Codex | `~/.codex/skills/clip-forge` (or `$CODEX_HOME`) | `.agents/skills/` |
+| GitHub Copilot | `~/.copilot/skills/clip-forge` | `.agents/skills/`, `.claude/skills/` |
+
+Installed copies record this repo's path, so re-run `skill install` after `git pull`. Copilot also reads
+`~/.claude/skills`, so the default install skips the Copilot copy when the Claude one exists (it would be listed
+twice); `--agent copilot` installs it anyway.
 
 ## clip.json
 
