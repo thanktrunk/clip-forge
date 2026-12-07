@@ -1,0 +1,399 @@
+{
+  "name": "clip-forge-promo",
+  "description": "30s promo for the clip-forge repo itself: what it is, real sample clips, features, GitHub link.",
+  "purpose": "app-promo",
+  "duration": 30,
+  "fps": 30,
+  "formats": [
+    "vertical",
+    "landscape"
+  ],
+  "languages": [
+    "en",
+    "vi"
+  ],
+  "theme": {
+    "bg": "#0F1117",
+    "paper": "#181B24",
+    "ink": "#ECEEF4",
+    "muted": "#9097A8",
+    "accent": "#FF8A4C",
+    "accent2": "#7CE0B0",
+    "blobs": [
+      "#3B2A7A",
+      "#0F5C5C"
+    ],
+    "fonts": {
+      "display": "Space Grotesk",
+      "body": "Be Vietnam Pro",
+      "mono": "JetBrains Mono"
+    },
+    "fontSpecs": {
+      "display": "wght@400;700"
+    }
+  },
+  "music": {
+    "style": "synthwave",
+    "key": "A"
+  },
+  "capture": {
+    "baseUrl": "https://github.com",
+    "languages": [
+      "en"
+    ],
+    "out": "assets/shared",
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "scale": 2,
+    "shots": [
+      {
+        "name": "clipjson",
+        "path": "/thanktrunk/clip-forge/blob/main/templates/app-promo/clip.json",
+        "wait": 2500
+      },
+      {
+        "name": "repo",
+        "path": "/thanktrunk/clip-forge",
+        "wait": 2500
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "beats": 6,
+      "title": "clip-forge",
+      "subtitle": {
+        "en": "Videos from a JSON file.",
+        "vi": "Video từ một file JSON."
+      }
+    },
+    {
+      "id": "hook",
+      "type": "hook",
+      "beats": 6,
+      "text": {
+        "en": "Need a promo video?<br><em>Write JSON.</em>",
+        "vi": "Cần video quảng cáo?<br><em>Viết JSON.</em>"
+      },
+      "floaters": [
+        {
+          "letter": "{",
+          "color": "#FF8A4C",
+          "label": {
+            "en": "Scenes",
+            "vi": "Cảnh"
+          },
+          "value": {
+            "en": "9 types",
+            "vi": "9 loại"
+          }
+        },
+        {
+          "letter": "♪",
+          "color": "#7C5CE0",
+          "label": {
+            "en": "Music",
+            "vi": "Nhạc"
+          },
+          "value": {
+            "en": "12 styles",
+            "vi": "12 phong cách"
+          }
+        },
+        {
+          "letter": "▶",
+          "color": "#2E9E8F",
+          "label": {
+            "en": "Formats",
+            "vi": "Khung hình"
+          },
+          "value": "9:16 · 1:1 · 16:9"
+        },
+        {
+          "letter": "A",
+          "color": "#C2557A",
+          "label": {
+            "en": "Voice",
+            "vi": "Giọng đọc"
+          },
+          "value": "EN · VI"
+        }
+      ]
+    },
+    {
+      "id": "describe",
+      "type": "device",
+      "beats": 8,
+      "image": "assets/shared/clipjson.png",
+      "scroll": "auto",
+      "kicker": {
+        "en": "1 · Describe it",
+        "vi": "1 · Mô tả"
+      },
+      "caption": {
+        "en": "Scenes, text,<br>timing in beats.",
+        "vi": "Cảnh, chữ,<br>nhịp theo beat."
+      }
+    },
+    {
+      "id": "build",
+      "type": "video",
+      "beats": 6,
+      "video": {
+        "vertical": "../../samples/app-promo.mp4",
+        "landscape": "../../samples/product-walkthrough.mp4"
+      },
+      "start": {
+        "vertical": 17.6,
+        "landscape": 5
+      },
+      "pill": {
+        "text": {
+          "en": "Made with clip-forge",
+          "vi": "Làm bằng clip-forge"
+        },
+        "style": "accent",
+        "at": 0.5,
+        "beats": 5,
+        "x": 0.5,
+        "y": 0.07
+      }
+    },
+    {
+      "id": "formats",
+      "type": "video",
+      "beats": 6,
+      "video": {
+        "vertical": "../../samples/social-tip.mp4",
+        "landscape": "../../samples/feature-explainer.mp4"
+      },
+      "start": {
+        "vertical": 5,
+        "landscape": 14.5
+      },
+      "pill": {
+        "text": {
+          "en": "Made with clip-forge",
+          "vi": "Làm bằng clip-forge"
+        },
+        "style": "accent",
+        "at": 0.5,
+        "beats": 5,
+        "x": 0.5,
+        "y": 0.07
+      }
+    },
+    {
+      "id": "music",
+      "type": "video",
+      "beats": 6,
+      "video": {
+        "vertical": "../../samples/event-countdown.mp4",
+        "landscape": "../../samples/release-notes.mp4"
+      },
+      "start": {
+        "vertical": 0.3,
+        "landscape": 5
+      },
+      "pill": {
+        "text": {
+          "en": "Made with clip-forge",
+          "vi": "Làm bằng clip-forge"
+        },
+        "style": "accent",
+        "at": 0.5,
+        "beats": 5,
+        "x": 0.5,
+        "y": 0.07
+      }
+    },
+    {
+      "id": "features",
+      "type": "bullets",
+      "beats": 8,
+      "kicker": {
+        "en": "Included",
+        "vi": "Có sẵn"
+      },
+      "title": {
+        "en": "Everything in the box",
+        "vi": "Đủ mọi thứ"
+      },
+      "items": [
+        {
+          "en": "12 music styles, endless tunes",
+          "vi": "12 phong cách nhạc, vô số giai điệu"
+        },
+        {
+          "en": "Voice-over in English and Vietnamese",
+          "vi": "Lồng tiếng Anh và tiếng Việt"
+        },
+        {
+          "en": "Captions and a −14 LUFS mix",
+          "vi": "Phụ đề, âm thanh chuẩn −14 LUFS"
+        },
+        {
+          "en": "Frame-perfect, repeatable renders",
+          "vi": "Dựng chính xác từng khung hình"
+        }
+      ]
+    },
+    {
+      "id": "repo",
+      "type": "device",
+      "beats": 7,
+      "image": "assets/shared/repo.png",
+      "scroll": 0.35,
+      "kicker": {
+        "en": "Open source",
+        "vi": "Mã nguồn mở"
+      },
+      "caption": {
+        "en": "MIT licensed.<br><em>On GitHub.</em>",
+        "vi": "Giấy phép MIT.<br><em>Trên GitHub.</em>"
+      },
+      "pill": {
+        "text": "thanktrunk/clip-forge",
+        "style": "accent",
+        "ding": true,
+        "at": 2,
+        "beats": 5,
+        "x": 0.5,
+        "y": 0.72
+      }
+    },
+    {
+      "id": "end",
+      "type": "end",
+      "beats": 8,
+      "title": "<span style=\"white-space:nowrap\">clip-forge</span>",
+      "tagline": {
+        "en": "Videos from <em>a JSON file.</em>",
+        "vi": "Video từ <em>một file JSON.</em>"
+      },
+      "cta": {
+        "en": "Star it on GitHub →",
+        "vi": "Ghé GitHub →"
+      },
+      "chips": [
+        "github.com/thanktrunk/clip-forge",
+        "MIT",
+        "Node + Python"
+      ],
+      "small": {
+        "en": "Free and open source.",
+        "vi": "Miễn phí, mã nguồn mở."
+      }
+    }
+  ],
+  "voiceover": {
+    "en": {
+      "engine": "phonon",
+      "voice": "Zoey",
+      "seed": 7,
+      "lines": [
+        {
+          "scene": "title",
+          "offset": 1,
+          "text": "Clip forge."
+        },
+        {
+          "scene": "hook",
+          "offset": 0.3,
+          "text": "Need a promo video? Just write JSON."
+        },
+        {
+          "scene": "describe",
+          "offset": 0.5,
+          "text": "Describe your scenes, your text, and the timing."
+        },
+        {
+          "scene": "build",
+          "offset": 0.3,
+          "text": "One command builds the video."
+        },
+        {
+          "scene": "formats",
+          "offset": 0.3,
+          "text": "Vertical, square, or landscape."
+        },
+        {
+          "scene": "music",
+          "offset": 0.3,
+          "text": "With its own soundtrack, every time."
+        },
+        {
+          "scene": "features",
+          "offset": 0.5,
+          "text": "English and Vietnamese voice-over, plus captions."
+        },
+        {
+          "scene": "repo",
+          "offset": 0.3,
+          "text": "It's free and open source, on GitHub."
+        },
+        {
+          "scene": "end",
+          "offset": 0,
+          "text": "Clip forge. Star it on GitHub."
+        }
+      ]
+    },
+    "vi": {
+      "engine": "vieneu",
+      "voice": "Thùy Dung",
+      "seed": 7,
+      "lines": [
+        {
+          "scene": "title",
+          "offset": 1,
+          "text": "Clip forge."
+        },
+        {
+          "scene": "hook",
+          "offset": 0.3,
+          "text": "Cần video quảng cáo? Chỉ cần viết JSON."
+        },
+        {
+          "scene": "describe",
+          "offset": 0.5,
+          "text": "Mô tả cảnh, nội dung chữ và nhịp điệu."
+        },
+        {
+          "scene": "build",
+          "offset": 0.3,
+          "text": "Một lệnh là có video."
+        },
+        {
+          "scene": "formats",
+          "offset": 0.3,
+          "text": "Khung dọc, vuông hay ngang."
+        },
+        {
+          "scene": "music",
+          "offset": 0.3,
+          "text": "Kèm nhạc nền riêng cho mỗi video."
+        },
+        {
+          "scene": "features",
+          "offset": 0.5,
+          "text": "Lồng tiếng Anh, tiếng Việt, có phụ đề, âm thanh chuẩn."
+        },
+        {
+          "scene": "repo",
+          "offset": 0.3,
+          "text": "Miễn phí và mã nguồn mở trên GitHub."
+        },
+        {
+          "scene": "end",
+          "offset": 0,
+          "text": "Clip forge. Ghé GitHub ngay nhé."
+        }
+      ]
+    }
+  }
+}

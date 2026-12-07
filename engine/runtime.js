@@ -198,11 +198,12 @@
         const pos = `${s.focus[0] * 100}% ${s.focus[1] * 100}%`;
         Object.assign(img.style, { objectPosition: pos, transformOrigin: pos });
       }
-      el('div', 'shade', null, sc);
+      if (s.kicker || s.caption) el('div', 'shade', null, sc);
       const box = el('div', 'caption-box', null, sc);
       if (s.kicker) el('div', 'kicker', tr(s.kicker), box);
       if (s.caption) el('div', 'headline', tr(s.caption), box);
-      if (vf) { img.src = vf.base + '0001.jpg'; images.push(img); } else { img.dataset.label = s.video; images.push(img); }
+      addPills(s, sc, false);
+      if (vf) { img.src = vf.base + '0001.jpg'; images.push(img); } else { img.dataset.label = JSON.stringify(s.video); images.push(img); }
       return t => {
         const o = sceneOpacity(t, s, .5);
         show(sc, o);

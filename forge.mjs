@@ -94,9 +94,10 @@ function videoFrames(dir, clip, lang, format) {
   clip.scenes.forEach((s, i) => {
     if (s.type !== 'video') return;
     const id = s.id ?? `s${i}`;
-    const src = join(dir, String(s.video).replaceAll('{lang}', lang));
+    const path = typeof s.video === 'object' ? s.video[format] ?? Object.values(s.video)[0] : s.video;  // per-format clips
+    const src = join(dir, String(path).replaceAll('{lang}', lang));
     if (!existsSync(src)) { log(`  ! video scene "${id}": missing ${src}`); return; }
-    const start = s.start ?? 0;
+    const start = (typeof s.start === 'object' ? s.start[format] : s.start) ?? 0;
     const need = s.beats * B;
     const avail = Number(run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', src], { quiet: true }).stdout.toString()) - start;
     const speed = s.speed ?? Math.max(.4, Math.min(1, avail / need));

@@ -41,7 +41,7 @@ Requirements: Node 20+, `ffmpeg`, [`uv`](https://docs.astral.sh/uv/) (runs the P
 Each template has an English sample render in [`samples/`](samples/) (`samples/<template>.mp4`), built straight from the
 template with placeholder screens. Rebuild one with `node forge.mjs new tmp --template <t> && node forge.mjs build tmp --lang en`.
 
-`projects/billchill-promo` is a complete real example (6 screens, EN + VI, all three formats).
+`projects/billchill-promo` is a complete real example (6 screens, EN + VI, all three formats). `projects/clip-forge-promo` promotes this repo: GitHub screenshots via `capture`, and the samples above as `video` scenes.
 
 ## Commands
 
@@ -97,7 +97,7 @@ Every scene has `type`, `beats` and an optional `id` (voice-over lines refer to 
 | `hook` | `text`, `floaters: [{letter, color, label, value, x?, y?}]` | Question plus floating cards that land on the beat |
 | `device` | `image`, `kicker`, `caption`, `scroll` (0–1 or `"auto"`), `pill`/`pills` | Consecutive device scenes share one phone that slides in and out once |
 | `image` | `image`, `kicker`, `caption`, `focus` | Full-bleed photo with a slow zoom. `focus: [x, y]` (0–1) picks the part kept in frame when a format crops it |
-| `video` | `video`, `start`, `speed`, `kicker`, `caption`, `focus` | Full-bleed video clip (any ffmpeg format, e.g. iPhone `.MOV`), muted. Plays from `start` seconds; a clip shorter than its scene is slowed to fit (down to 0.4x). Frames are extracted once to `.cache/video/` |
+| `video` | `video`, `start`, `speed`, `kicker`, `caption`, `focus` | Full-bleed video clip (any ffmpeg format, e.g. iPhone `.MOV`), muted. Plays from `start` seconds; a clip shorter than its scene is slowed to fit (down to 0.4x). `video` and `start` may be per-format objects (`{"vertical": ..., "landscape": ...}`). Takes `pill`/`pills`. Frames are extracted once to `.cache/video/` |
 | `bullets` | `kicker`, `title`, `items[]`, `numbered`, `stagger` (beats) | Items pop in one by one |
 | `stat` | `from`, `to`, `prefix`, `suffix`, `decimals`, `label` | Counting number |
 | `quote` | `text`, `author` | Testimonial |
