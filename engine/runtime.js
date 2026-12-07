@@ -77,13 +77,86 @@
   let pending = [];  // frame decodes started by render(t); window.settle() waits for them before a screenshot
   window.settle = async () => { const p = pending; pending = []; await Promise.all(p); };
 
+  // ── transitions ──────────────────────────────────────────────────────────
+  // A scene's "transition" is how it enters; the scene before it leaves to match (a push, not a dip to black).
+  // fade (default) keeps the original crossfade. Device scenes keep their own phone motion.
+  const TRANSITIONS = ['fade', 'slide-left', 'slide-right', 'slide-up', 'slide-down', 'zoom', 'wipe'];
+  const TD = .3;  // half the transition window, seconds
+  const transitionOf = s => {
+    if (!s || s.type === 'device' || s.i === 0 || scenes[s.i - 1]?.type === 'device') return 'fade';
+    const k = s.transition ?? C.transition ?? 'fade';
+    if (!TRANSITIONS.includes(k)) throw new Error(`Unknown transition "${k}" (scene ${s.i}). Use: ${TRANSITIONS.join(', ')}`);
+    return k;
+  };
   const sceneOpacity = (t, s, fade = .45) => {
     const a = s.a + s.delay;
-    const fin = s.i === 0 ? prog(t, a + .15, a + .75) : prog(t, a, a + fade);
-    const fout = s.i === scenes.length - 1 ? 0 : prog(t, s.b - fade, s.b);
+    const tin = transitionOf(s), tout = transitionOf(scenes[s.i + 1]);
+    const fin = s.i === 0 ? prog(t, a + .15, a + .75)
+      : tin === 'fade' ? prog(t, a, a + fade) : tin === 'zoom' ? prog(t, a - TD, a + TD) : +(t >= a - TD);
+    const fout = s.i === scenes.length - 1 ? 0
+      : tout === 'fade' ? prog(t, s.b - fade, s.b) : tout === 'zoom' ? prog(t, s.b - TD, s.b + TD) : +(t >= s.b + TD);
     return Math.min(fin, 1 - fout);
   };
-  const rise = (t, s, dist = 5) => (1 - easeOut(prog(t, s.a + s.delay, s.a + s.delay + .8))) * dist;
+  const MOVES = {  // [x%, y%] a scene comes in from; it leaves toward the opposite side
+    'slide-left': [100, 0], 'slide-right': [-100, 0], 'slide-up': [0, 100], 'slide-down': [0, -100],
+  };
+  function transitionUpdater(s) {
+    const root = s.root;
+    if (!root) return () => {};
+    return t => {
+      const a = s.a + s.delay;
+      const tin = transitionOf(s), tout = transitionOf(scenes[s.i + 1]);
+      const pin = easeInOut(prog(t, a - TD, a + TD)), pout = easeInOut(prog(t, s.b - TD, s.b + TD));
+      let x = 0, y = 0, scale = 1, clip = '';
+      if (MOVES[tin]) { x += MOVES[tin][0] * (1 - pin); y += MOVES[tin][1] * (1 - pin); }
+      if (MOVES[tout]) { x -= MOVES[tout][0] * pout; y -= MOVES[tout][1] * pout; }
+      if (tin === 'zoom') scale *= 1.25 - .25 * pin;
+      if (tout === 'zoom') scale *= 1 - .15 * pout;
+      if (tin === 'wipe' && pin < 1) clip = `inset(0 ${(1 - pin) * 100}% 0 0)`;
+      root.style.transform = x || y || scale !== 1 ? `translate(${x}%, ${y}%) scale(${scale})` : '';
+      root.style.clipPath = clip;
+    };
+  }
+
+  // ── headline text animation ("textIn": rise | words | type) ───────────────
+  const graphemes = str => (Intl.Segmenter ? [...new Intl.Segmenter(LANG, { granularity: 'grapheme' }).segment(str)].map(g => g.segment) : [...str]);
+  function splitText(node, mode, out) {  // wrap words or characters in spans, keeping <br>/<em>
+    for (const child of [...node.childNodes]) {
+      if (child.nodeType === 1) { splitText(child, mode, out); continue; }
+      if (child.nodeType !== 3 || !child.textContent) continue;
+      const frag = document.createDocumentFragment();
+      const parts = mode === 'words' ? child.textContent.split(/(\s+)/) : graphemes(child.textContent);
+      for (const part of parts) {
+        if (!part) continue;
+        if (/^\s+$/.test(part)) { frag.append(part); continue; }
+        const span = el('span', 'ti', part);
+        span.style.display = 'inline-block';
+        if (mode === 'type') span.style.whiteSpace = 'pre';
+        frag.append(span);
+        out.push(span);
+      }
+      child.replaceWith(frag);
+    }
+  }
+  function textUpdater(s) {
+    const mode = s.textIn ?? C.textIn ?? 'rise';
+    if (mode === 'rise') return () => {};
+    if (!['words', 'type'].includes(mode)) throw new Error(`Unknown textIn "${mode}" (scene ${s.i}). Use: rise, words, type`);
+    const root = s.textRoot ?? s.root;
+    if (!root) return () => {};
+    const spans = [];
+    root.querySelectorAll('.word, .headline, .hook .text, .quote .text').forEach(e => splitText(e, mode, spans));
+    if (!spans.length) return () => {};
+    const start = s.a + s.delay + .25;
+    const room = s.beats * B * .45;  // finish within the first half of the scene
+    const step = mode === 'words' ? Math.min(B / 2, room / spans.length) : Math.min(.045, room / spans.length);
+    return t => spans.forEach((span, i) => {
+      const p = mode === 'words' ? easeOut(prog(t, start + i * step, start + i * step + .35)) : +(t >= start + i * step);
+      span.style.opacity = p;
+      span.style.transform = mode === 'words' ? `translateY(${(1 - p) * .35}em)` : '';
+    });
+  }
+  const rise = (t, s, dist = 5) => ((s.textIn ?? C.textIn ?? 'rise') === 'rise' ? 1 : .3) * (1 - easeOut(prog(t, s.a + s.delay, s.a + s.delay + .8))) * dist;
 
   function addPills(s, parent, relativeToPhone) {
     const pills = [].concat(s.pills ?? (s.pill ? [s.pill] : []));
@@ -105,10 +178,28 @@
     });
   }
 
+  const sceneRoot = (s, cls) => (s.root = el('div', cls, null, stage));
+
+  // Camera move for image and video scenes: "motion" zoom-in | zoom-out | pan-left | pan-right | pan-up | pan-down | none,
+  // "strength" scales it (default 1; video scenes move half as much).
+  const MOTIONS = ['zoom-in', 'zoom-out', 'pan-left', 'pan-right', 'pan-up', 'pan-down', 'none'];
+  function motion(s, t, base) {
+    const m = s.motion ?? 'zoom-in';
+    if (!MOTIONS.includes(m)) throw new Error(`Unknown motion "${m}" (scene ${s.i}). Use: ${MOTIONS.join(', ')}`);
+    const k = base * (s.strength ?? 1);
+    const p = prog(t, s.a, s.b);  // linear, like a Ken Burns move
+    if (m === 'none') return 'scale(1.02)';
+    if (m === 'zoom-in') return `scale(${1.02 + k * p})`;
+    if (m === 'zoom-out') return `scale(${1.02 + k * (1 - p)})`;
+    const d = k * 50 * (2 * p - 1);  // percent, centred so both ends stay covered by the overscan
+    const pan = { 'pan-left': [-d, 0], 'pan-right': [d, 0], 'pan-up': [0, -d], 'pan-down': [0, d] }[m];
+    return `scale(${1.02 + k * 1.1}) translate(${pan[0]}%, ${pan[1]}%)`;
+  }
+
   // ── scene builders ───────────────────────────────────────────────────────
   const builders = {
     title(s) {
-      const sc = el('div', 'scene title', null, stage);
+      const sc = sceneRoot(s, 'scene title');
       const inner = el('div', 'inner', null, sc);
       el('div', 'word display', tr(s.title), inner);
       if (s.subtitle) el('div', 'sub', tr(s.subtitle), inner);
@@ -116,13 +207,13 @@
     },
 
     hook(s) {
-      const sc = el('div', 'scene hook', null, stage);
+      const sc = sceneRoot(s, 'scene hook');
       const inner = el('div', 'inner', null, sc);
       el('div', 'text display', tr(s.text), inner);
       const spots = [[.08, .615], [.4, .7], [.14, .78], [.48, .865], [.28, .2], [.6, .12], [.05, .4]];
       const rot = [-6, 5, -3, 7, -4, 4, -5];
       const floaters = (s.floaters ?? []).map((f, i) => {
-        const e = el('div', 'floater', `<div class="ic" style="background:${f.color ?? theme.accent}">${tr(f.letter) || ''}</div>${tr(f.label)} <b>${tr(f.value)}</b>`, stage);
+        const e = el('div', 'floater', `<div class="ic" style="background:${f.color ?? theme.accent}">${tr(f.letter) || ''}</div>${tr(f.label)} <b>${tr(f.value)}</b>`, sc);
         const [x, y] = [f.x ?? spots[i % spots.length][0], f.y ?? spots[i % spots.length][1]];
         Object.assign(e.style, { left: x * 100 + '%', top: y * 100 + '%' });
         const land = s.startBeat + 1 + i * .5;
@@ -145,6 +236,7 @@
       const cap = el('div', 'caption', null, slot);
       if (s.kicker) el('div', 'kicker', tr(s.kicker), cap);
       if (s.caption) el('div', 'headline', tr(s.caption), cap);
+      s.textRoot = cap;
       const holder = el('div', null, null, g.screen);
       Object.assign(holder.style, { position: 'absolute', inset: 0 });
       const img = el('img', 'shot', null, holder);
@@ -169,7 +261,7 @@
     },
 
     image(s) {
-      const sc = el('div', 'scene image', null, stage);
+      const sc = sceneRoot(s, 'scene image');
       const img = el('img', 'bg', null, sc);
       img.src = asset(s.image);
       images.push(img);
@@ -182,8 +274,8 @@
       if (s.kicker) el('div', 'kicker', tr(s.kicker), box);
       if (s.caption) el('div', 'headline', tr(s.caption), box);
       return t => {
-        show(sc, sceneOpacity(t, s, .5));
-        img.style.transform = `scale(${1.02 + .08 * prog(t, s.a, s.b)})`;
+        sc.style.opacity = sceneOpacity(t, s, .5);
+        img.style.transform = motion(s, t, .08);
         show(box, easeOut(prog(t, s.a + .3, s.a + .9)), `translateY(${rise(t, s, 4)}cqmin)`);
       };
     },
@@ -191,7 +283,7 @@
     // Like image, but the background is a video clip. forge.mjs extracts its frames beforehand (VIDEO_FRAMES),
     // so each frame is just an <img> swap: still a pure function of t.
     video(s) {
-      const sc = el('div', 'scene image', null, stage);
+      const sc = sceneRoot(s, 'scene image');
       const img = el('img', 'bg', null, sc);
       const vf = (window.VIDEO_FRAMES ?? {})[s.id];
       if (s.focus) {
@@ -206,19 +298,19 @@
       if (vf) { img.src = vf.base + '0001.jpg'; images.push(img); } else { img.dataset.label = JSON.stringify(s.video); images.push(img); }
       return t => {
         const o = sceneOpacity(t, s, .5);
-        show(sc, o);
+        sc.style.opacity = o;
         if (vf && o > 0) {
           const k = clamp(Math.floor((t - s.a) * vf.fps), 0, vf.count - 1) + 1;
           const src = vf.base + String(k).padStart(4, '0') + '.jpg';
           if (img.dataset.k !== String(k)) { img.dataset.k = k; img.src = src; pending.push(img.decode().catch(() => {})); }
         }
-        img.style.transform = `scale(${1.02 + .04 * prog(t, s.a, s.b)})`;
+        img.style.transform = motion(s, t, .04);
         show(box, easeOut(prog(t, s.a + .3, s.a + .9)), `translateY(${rise(t, s, 4)}cqmin)`);
       };
     },
 
     bullets(s) {
-      const sc = el('div', 'scene bullets', null, stage);
+      const sc = sceneRoot(s, 'scene bullets');
       const inner = el('div', 'inner', null, sc);
       if (s.kicker) el('div', 'kicker', tr(s.kicker), inner);
       if (s.title) el('div', 'headline', tr(s.title), inner);
@@ -239,7 +331,7 @@
     },
 
     stat(s) {
-      const sc = el('div', 'scene stat', null, stage);
+      const sc = sceneRoot(s, 'scene stat');
       const inner = el('div', 'inner', null, sc);
       const value = el('div', 'value', '', inner);
       if (s.label) el('div', 'label', tr(s.label), inner);
@@ -256,7 +348,7 @@
     },
 
     quote(s) {
-      const sc = el('div', 'scene quote', null, stage);
+      const sc = sceneRoot(s, 'scene quote');
       const inner = el('div', 'inner', null, sc);
       el('div', 'text', tr(s.text), inner);
       if (s.author) el('div', 'author', tr(s.author), inner);
@@ -264,7 +356,7 @@
     },
 
     end(s) {
-      const sc = el('div', 'scene end', null, stage);
+      const sc = sceneRoot(s, 'scene end');
       const inner = el('div', 'inner', null, sc);
       if (s.title) el('div', 'word display', tr(s.title), inner);
       if (s.tagline) el('div', 'sub', tr(s.tagline), inner);
@@ -277,7 +369,7 @@
       const pulse = s.a + s.delay + 2 * B;
       if (cta) cues.ding.push(s.startBeat + (s.delay ? 1 : 0) + 2);
       return t => {
-        const a = s.a + s.delay;
+        const a = s.a + s.delay - (transitionOf(s) === 'fade' ? 0 : TD);  // with a move, appear while sliding in
         const p = easeOut(prog(t, a, a + .9));
         show(inner, Math.min(p, sceneOpacity(t, s)), `translateY(${(1 - p) * 5}cqmin) scale(${.96 + .04 * p})`);
         if (cta) cta.style.transform = `scale(${1 + Math.max(0, Math.sin((t - pulse) * Math.PI / B)) * .05 * prog(t, pulse, pulse + .25)})`;
@@ -310,7 +402,7 @@
   scenes.forEach(s => {
     const build = builders[s.type];
     if (!build) throw new Error(`Unknown scene type "${s.type}" (scene ${s.i}). Types: ${Object.keys(builders).join(', ')}`);
-    updaters.push(build(s));
+    updaters.push(build(s), transitionUpdater(s), textUpdater(s));
     if (!['device', 'title', 'hook'].includes(s.type) && s.i > 0) cues.whoosh.push(s.startBeat + s.delay / B - .6);
   });
 

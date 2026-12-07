@@ -131,6 +131,26 @@ Every scene has `type`, `beats` and an optional `id` (voice-over lines refer to 
 | `quote` | `text`, `author` | Testimonial |
 | `end` | `title`, `tagline`, `cta`, `chips[]`, `small` | End card, CTA pulses on the beat |
 
+### Animation
+
+Every scene animates on its own (fades, slides, counting numbers, pops on the beat). Three options change it:
+
+| Option | Values | Applies to |
+|---|---|---|
+| `transition` | `fade` (default), `slide-left`, `slide-right`, `slide-up`, `slide-down`, `zoom`, `wipe` | How a scene enters; the scene before it leaves to match (a push slide, not a fade through black). All scenes except `device`, which keeps its phone motion |
+| `motion`, `strength` | `zoom-in` (default), `zoom-out`, `pan-left`, `pan-right`, `pan-up`, `pan-down`, `none`; `strength` scales it (default 1) | Camera move on `image` and `video` scenes. Pans head across the photo; combine with `focus` |
+| `textIn` | `rise` (default), `words` (word by word), `type` (typewriter) | Headlines: title, hook, captions, bullets title, quote, end card |
+
+Set `transition` or `textIn` at the top level of `clip.json` to make it the default for every scene; a scene's own value wins.
+
+```jsonc
+"transition": "slide-left",
+"scenes": [
+  { "type": "image", "image": "assets/house.jpg", "motion": "pan-left", "textIn": "words", ... },
+  { "type": "stat", "transition": "zoom", ... }
+]
+```
+
 Pills: `{ "text": ..., "at": 2, "beats": 6, "style": "dark" | "accent", "x": 0.6, "y": 0.6, "ding": true }`.
 `at` is beats after the scene starts; on device scenes `x`/`y` are fractions of the phone, elsewhere of the frame.
 

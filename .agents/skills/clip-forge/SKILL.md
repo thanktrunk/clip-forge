@@ -24,7 +24,9 @@ before writing a clip. `CLAUDE.md` has the repo rules. First time on a machine: 
 3. **Write `clip.json`.** Set `"duration": <seconds>` for an exact length (bpm is derived; keep it about 75–135).
    Time scenes in `beats`, never seconds. Scene types: `title`, `hook`, `device` (phone screenshot, can scroll),
    `image` (photo, `focus: [x, y]`), `video` (footage, `start`, auto slow-mo), `bullets`, `stat`, `quote`, `end`.
-   Text may use `<br>` and `<em>`. Music styles: upbeat-pop, chill-lofi, minimal-tech, ambient, corporate,
+   Text may use `<br>` and `<em>`. Animation: `transition` (fade, slide-left/right/up/down, zoom, wipe),
+   `motion` on image/video (zoom-in/out, pan-left/right/up/down), `textIn` (rise, words, type); set
+   `transition`/`textIn` at the top level for every scene. Stick to one or two per clip rather than mixing every effect. Music styles: upbeat-pop, chill-lofi, minimal-tech, ambient, corporate,
    cinematic, house, hiphop, tropical, news, synthwave, acoustic-folk.
    Voice-over: `phonon` voice `Zoey` for English, `vieneu` (e.g. `Thùy Dung`, Southern) for Vietnamese.
    Write numbers in Vietnamese lines as words.
